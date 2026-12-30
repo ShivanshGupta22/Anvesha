@@ -1,0 +1,2506 @@
+{
+  "$defs": {
+    "AssumptionsResponse": {
+      "properties": {
+        "assumptions": {
+          "additionalProperties": true,
+          "title": "Assumptions",
+          "type": "object"
+        },
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "data_year": {
+          "title": "Data Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "city_id",
+        "assumptions_hash",
+        "data_year",
+        "assumptions"
+      ],
+      "title": "AssumptionsResponse",
+      "type": "object"
+    },
+    "BaseResponse": {
+      "properties": {
+        "assumptions": {
+          "additionalProperties": true,
+          "title": "Assumptions",
+          "type": "object"
+        },
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "bridges": {
+          "items": {
+            "$ref": "#/$defs/BridgeItem"
+          },
+          "title": "Bridges",
+          "type": "array"
+        },
+        "city": {
+          "$ref": "#/$defs/CitySummary"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "data_year": {
+          "title": "Data Year",
+          "type": "integer"
+        },
+        "facilities": {
+          "items": {
+            "$ref": "#/$defs/FacilityItem"
+          },
+          "title": "Facilities",
+          "type": "array"
+        },
+        "flood_ladder": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Flood Ladder",
+          "type": "array"
+        },
+        "hexes": {
+          "items": {
+            "$ref": "#/$defs/HexZone"
+          },
+          "title": "Hexes",
+          "type": "array"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "river_line": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "River Line",
+          "type": "array"
+        },
+        "rivers_geojson": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rivers Geojson"
+        },
+        "schedule_label": {
+          "title": "Schedule Label",
+          "type": "string"
+        },
+        "tag_coverage": {
+          "additionalProperties": true,
+          "title": "Tag Coverage",
+          "type": "object"
+        },
+        "underground_metro_closed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Underground Metro Closed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "city",
+        "data_mode",
+        "is_synthetic",
+        "data_year",
+        "assumptions_hash",
+        "assumptions",
+        "schedule_label",
+        "river_line",
+        "bridges",
+        "facilities",
+        "hexes"
+      ],
+      "title": "BaseResponse",
+      "type": "object"
+    },
+    "BridgeItem": {
+      "properties": {
+        "baseline_cut_off_pct": {
+          "title": "Baseline Cut Off Pct",
+          "type": "number"
+        },
+        "coordinates": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Coordinates",
+          "type": "array"
+        },
+        "discharge_threshold": {
+          "title": "Discharge Threshold",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "river_bridge",
+            "dry_flyover",
+            "underpass",
+            "arterial"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "lon",
+        "lat",
+        "discharge_threshold",
+        "baseline_cut_off_pct"
+      ],
+      "title": "BridgeItem",
+      "type": "object"
+    },
+    "CitizenClosuresResponse": {
+      "properties": {
+        "advisory_note": {
+          "title": "Advisory Note",
+          "type": "string"
+        },
+        "approved_shuttles": {
+          "items": {
+            "$ref": "#/$defs/ShuttlePlacement"
+          },
+          "title": "Approved Shuttles",
+          "type": "array"
+        },
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "blocked_route_pattern_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Route Pattern Ids",
+          "type": "array"
+        },
+        "blocked_station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Station Ids",
+          "type": "array"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "closed_bridge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Closed Bridge Ids",
+          "type": "array"
+        },
+        "closed_edge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Closed Edge Ids",
+          "type": "array"
+        },
+        "crowding_by_pattern": {
+          "additionalProperties": {
+            "enum": [
+              "green",
+              "amber",
+              "red"
+            ],
+            "type": "string"
+          },
+          "title": "Crowding By Pattern",
+          "type": "object"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "data_year": {
+          "title": "Data Year",
+          "type": "integer"
+        },
+        "discharge_cusecs": {
+          "title": "Discharge Cusecs",
+          "type": "integer"
+        },
+        "emergency_number": {
+          "default": "112",
+          "title": "Emergency Number",
+          "type": "string"
+        },
+        "has_published_alert": {
+          "title": "Has Published Alert",
+          "type": "boolean"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "open_facilities": {
+          "items": {
+            "$ref": "#/$defs/FacilityItem"
+          },
+          "title": "Open Facilities",
+          "type": "array"
+        },
+        "preset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset Id"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "schedule_label": {
+          "title": "Schedule Label",
+          "type": "string"
+        },
+        "stage_m": {
+          "title": "Stage M",
+          "type": "number"
+        },
+        "underground_metro_closed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Underground Metro Closed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "published_at",
+        "has_published_alert",
+        "advisory_note",
+        "schedule_label",
+        "data_mode",
+        "is_synthetic",
+        "data_year",
+        "assumptions_hash",
+        "closed_bridge_ids",
+        "closed_edge_ids",
+        "discharge_cusecs",
+        "stage_m",
+        "approved_shuttles",
+        "open_facilities"
+      ],
+      "title": "CitizenClosuresResponse",
+      "type": "object"
+    },
+    "CitySummary": {
+      "properties": {
+        "bbox": {
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Bbox",
+          "type": "array"
+        },
+        "center": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "population_source": {
+          "title": "Population Source",
+          "type": "string"
+        },
+        "population_year": {
+          "title": "Population Year",
+          "type": "integer"
+        },
+        "showcase_event": {
+          "title": "Showcase Event",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "bbox",
+        "center",
+        "population_source",
+        "population_year",
+        "showcase_event",
+        "data_mode",
+        "is_synthetic"
+      ],
+      "title": "CitySummary",
+      "type": "object"
+    },
+    "CriticalityItem": {
+      "properties": {
+        "bridge_id": {
+          "title": "Bridge Id",
+          "type": "string"
+        },
+        "cut_off_pct_if_closed": {
+          "title": "Cut Off Pct If Closed",
+          "type": "number"
+        },
+        "discharge_threshold": {
+          "title": "Discharge Threshold",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "river_bridge",
+            "dry_flyover",
+            "underpass",
+            "arterial",
+            "transit_pattern"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "mean_delta_s": {
+          "title": "Mean Delta S",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "people_affected": {
+          "title": "People Affected",
+          "type": "number"
+        },
+        "rank": {
+          "title": "Rank",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rank",
+        "bridge_id",
+        "name",
+        "kind",
+        "discharge_threshold",
+        "cut_off_pct_if_closed",
+        "people_affected",
+        "mean_delta_s",
+        "lon",
+        "lat"
+      ],
+      "title": "CriticalityItem",
+      "type": "object"
+    },
+    "CriticalityResponse": {
+      "properties": {
+        "arterials": {
+          "items": {
+            "$ref": "#/$defs/CriticalityItem"
+          },
+          "title": "Arterials",
+          "type": "array"
+        },
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "bridges": {
+          "items": {
+            "$ref": "#/$defs/CriticalityItem"
+          },
+          "title": "Bridges",
+          "type": "array"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "data_year": {
+          "title": "Data Year",
+          "type": "integer"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "kendall_tau_b": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kendall Tau B"
+        },
+        "transit_patterns": {
+          "items": {
+            "$ref": "#/$defs/CriticalityItem"
+          },
+          "title": "Transit Patterns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "data_mode",
+        "is_synthetic",
+        "assumptions_hash",
+        "data_year",
+        "bridges"
+      ],
+      "title": "CriticalityResponse",
+      "type": "object"
+    },
+    "CrowdingCorridorItem": {
+      "properties": {
+        "background_occupancy": {
+          "default": 0.6,
+          "title": "Background Occupancy",
+          "type": "number"
+        },
+        "base_crowding_flag": {
+          "default": "green",
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ],
+          "title": "Base Crowding Flag",
+          "type": "string"
+        },
+        "base_ratio": {
+          "default": 0.0,
+          "title": "Base Ratio",
+          "type": "number"
+        },
+        "busiest_edge_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Busiest Edge Id"
+        },
+        "calibration_status": {
+          "default": "uncalibrated",
+          "enum": [
+            "calibrated",
+            "uncalibrated"
+          ],
+          "title": "Calibration Status",
+          "type": "string"
+        },
+        "coords": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Coords",
+          "type": "array"
+        },
+        "crowding_flag": {
+          "default": "green",
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ],
+          "title": "Crowding Flag",
+          "type": "string"
+        },
+        "delta_segment_load": {
+          "default": 0.0,
+          "title": "Delta Segment Load",
+          "type": "number"
+        },
+        "displaced_riders": {
+          "default": 0.0,
+          "title": "Displaced Riders",
+          "type": "number"
+        },
+        "headway_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Headway Min"
+        },
+        "headway_source": {
+          "default": "gtfs",
+          "title": "Headway Source",
+          "type": "string"
+        },
+        "max_segment_ratio": {
+          "default": 0.0,
+          "title": "Max Segment Ratio",
+          "type": "number"
+        },
+        "mode": {
+          "default": "bus",
+          "enum": [
+            "bus",
+            "metro",
+            "shuttle"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "p95_segment_ratio": {
+          "default": 0.0,
+          "title": "P95 Segment Ratio",
+          "type": "number"
+        },
+        "pattern_id": {
+          "title": "Pattern Id",
+          "type": "string"
+        },
+        "route_name": {
+          "title": "Route Name",
+          "type": "string"
+        },
+        "scen_ratio": {
+          "default": 0.0,
+          "title": "Scen Ratio",
+          "type": "number"
+        },
+        "vehicle_capacity": {
+          "default": 60.0,
+          "title": "Vehicle Capacity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "pattern_id",
+        "route_name"
+      ],
+      "title": "CrowdingCorridorItem",
+      "type": "object"
+    },
+    "EvaluateRequest": {
+      "properties": {
+        "blocked_bridge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Bridge Ids",
+          "type": "array"
+        },
+        "blocked_edge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Edge Ids",
+          "type": "array"
+        },
+        "blocked_route_pattern_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Route Pattern Ids",
+          "type": "array"
+        },
+        "blocked_station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Station Ids",
+          "type": "array"
+        },
+        "connect_limit_s": {
+          "anyOf": [
+            {
+              "maximum": 14400,
+              "minimum": 60,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connect Limit S"
+        },
+        "discharge_cusecs": {
+          "anyOf": [
+            {
+              "maximum": 200000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Discharge Cusecs"
+        },
+        "facility_type": {
+          "default": "hospital",
+          "enum": [
+            "hospital",
+            "school",
+            "market",
+            "shelter",
+            "all"
+          ],
+          "title": "Facility Type",
+          "type": "string"
+        },
+        "limit_s": {
+          "default": 3600,
+          "maximum": 14400,
+          "minimum": 60,
+          "title": "Limit S",
+          "type": "integer"
+        },
+        "mode": {
+          "default": "live",
+          "enum": [
+            "live",
+            "prebaked"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "preset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset Id"
+        },
+        "search_limit_s": {
+          "anyOf": [
+            {
+              "maximum": 28800,
+              "minimum": 60,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Search Limit S"
+        },
+        "stage_m": {
+          "anyOf": [
+            {
+              "maximum": 25.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage M"
+        },
+        "step_free": {
+          "default": false,
+          "title": "Step Free",
+          "type": "boolean"
+        },
+        "well_lit_safe": {
+          "default": false,
+          "title": "Well Lit Safe",
+          "type": "boolean"
+        }
+      },
+      "title": "EvaluateRequest",
+      "type": "object"
+    },
+    "EvaluateResponse": {
+      "properties": {
+        "all_hexes": {
+          "items": {
+            "$ref": "#/$defs/HexEvalStatus"
+          },
+          "title": "All Hexes",
+          "type": "array"
+        },
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "baseline_red_share": {
+          "default": 0.0,
+          "title": "Baseline Red Share",
+          "type": "number"
+        },
+        "blocked_bridge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Bridge Ids",
+          "type": "array"
+        },
+        "blocked_edge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Edge Ids",
+          "type": "array"
+        },
+        "blocked_route_pattern_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Route Pattern Ids",
+          "type": "array"
+        },
+        "blocked_station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Station Ids",
+          "type": "array"
+        },
+        "calibration_status": {
+          "default": "uncalibrated",
+          "enum": [
+            "calibrated",
+            "uncalibrated"
+          ],
+          "title": "Calibration Status",
+          "type": "string"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "connect_limit_s": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connect Limit S"
+        },
+        "crowded_corridors": {
+          "items": {
+            "$ref": "#/$defs/CrowdingCorridorItem"
+          },
+          "title": "Crowded Corridors",
+          "type": "array"
+        },
+        "cut_off_hexes": {
+          "items": {
+            "$ref": "#/$defs/HexEvalStatus"
+          },
+          "title": "Cut Off Hexes",
+          "type": "array"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "data_year": {
+          "title": "Data Year",
+          "type": "integer"
+        },
+        "discharge_cusecs": {
+          "title": "Discharge Cusecs",
+          "type": "integer"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "kpis": {
+          "$ref": "#/$defs/KPIMetrics"
+        },
+        "n_amber_routes": {
+          "default": 0,
+          "title": "N Amber Routes",
+          "type": "integer"
+        },
+        "n_red_routes": {
+          "default": 0,
+          "title": "N Red Routes",
+          "type": "integer"
+        },
+        "preset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset Id"
+        },
+        "scenario_label": {
+          "title": "Scenario Label",
+          "type": "string"
+        },
+        "search_limit_s": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Search Limit S"
+        },
+        "sensitivity_sweep": {
+          "items": {
+            "$ref": "#/$defs/SensitivityPoint"
+          },
+          "title": "Sensitivity Sweep",
+          "type": "array"
+        },
+        "stage_m": {
+          "title": "Stage M",
+          "type": "number"
+        },
+        "timing_ms": {
+          "title": "Timing Ms",
+          "type": "number"
+        },
+        "underground_metro_closed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Underground Metro Closed",
+          "type": "array"
+        },
+        "unreachable_facilities": {
+          "items": {
+            "$ref": "#/$defs/UnreachableFacility"
+          },
+          "title": "Unreachable Facilities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "data_mode",
+        "is_synthetic",
+        "timing_ms",
+        "assumptions_hash",
+        "data_year",
+        "scenario_label",
+        "discharge_cusecs",
+        "stage_m",
+        "blocked_bridge_ids",
+        "blocked_edge_ids",
+        "kpis",
+        "cut_off_hexes",
+        "all_hexes",
+        "unreachable_facilities",
+        "sensitivity_sweep"
+      ],
+      "title": "EvaluateResponse",
+      "type": "object"
+    },
+    "FacilityItem": {
+      "properties": {
+        "crowding_level": {
+          "default": "green",
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ],
+          "title": "Crowding Level",
+          "type": "string"
+        },
+        "crowding_ratio": {
+          "default": 0.0,
+          "title": "Crowding Ratio",
+          "type": "number"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "open": {
+          "default": true,
+          "title": "Open",
+          "type": "boolean"
+        },
+        "step_free_access": {
+          "default": true,
+          "title": "Step Free Access",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "hospital",
+            "school",
+            "market",
+            "shelter"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "well_lit_access": {
+          "default": true,
+          "title": "Well Lit Access",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "lon",
+        "lat"
+      ],
+      "title": "FacilityItem",
+      "type": "object"
+    },
+    "HexEvalStatus": {
+      "properties": {
+        "cut_off": {
+          "title": "Cut Off",
+          "type": "boolean"
+        },
+        "delta_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delta S"
+        },
+        "hex_id": {
+          "title": "Hex Id",
+          "type": "string"
+        },
+        "nearest_facility_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nearest Facility Id"
+        },
+        "nearest_facility_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Nearest Facility Name"
+        },
+        "population": {
+          "title": "Population",
+          "type": "number"
+        },
+        "time_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time S"
+        },
+        "ward": {
+          "title": "Ward",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hex_id",
+        "ward",
+        "population",
+        "cut_off",
+        "time_s",
+        "delta_s"
+      ],
+      "title": "HexEvalStatus",
+      "type": "object"
+    },
+    "HexZone": {
+      "properties": {
+        "center": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Center",
+          "type": "array"
+        },
+        "elevation_rank": {
+          "title": "Elevation Rank",
+          "type": "integer"
+        },
+        "hex_id": {
+          "title": "Hex Id",
+          "type": "string"
+        },
+        "polygon": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Polygon",
+          "type": "array"
+        },
+        "population": {
+          "title": "Population",
+          "type": "number"
+        },
+        "side": {
+          "enum": [
+            "north",
+            "south"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "ward": {
+          "title": "Ward",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hex_id",
+        "ward",
+        "population",
+        "center",
+        "polygon",
+        "side",
+        "elevation_rank"
+      ],
+      "title": "HexZone",
+      "type": "object"
+    },
+    "KPIMetrics": {
+      "properties": {
+        "all_three_loss_pp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "All Three Loss Pp"
+        },
+        "all_three_share_of_base_connected": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "All Three Share Of Base Connected"
+        },
+        "base_pct_all_three": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Pct All Three"
+        },
+        "baseline_connected_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Connected Pct"
+        },
+        "baseline_mean_s": {
+          "title": "Baseline Mean S",
+          "type": "number"
+        },
+        "cut_off_people": {
+          "title": "Cut Off People",
+          "type": "number"
+        },
+        "excess_time_p90_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Excess Time P90 S"
+        },
+        "fixed_cohort_delta_s": {
+          "title": "Fixed Cohort Delta S",
+          "type": "number"
+        },
+        "isolated_neighbourhoods_count": {
+          "default": 0,
+          "title": "Isolated Neighbourhoods Count",
+          "type": "integer"
+        },
+        "median_time_s": {
+          "title": "Median Time S",
+          "type": "number"
+        },
+        "p90_base_s": {
+          "default": 0.0,
+          "title": "P90 Base S",
+          "type": "number"
+        },
+        "p90_scenario_fixed_s": {
+          "default": 0.0,
+          "title": "P90 Scenario Fixed S",
+          "type": "number"
+        },
+        "pct_all_three": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pct All Three"
+        },
+        "pct_cut_off": {
+          "title": "Pct Cut Off",
+          "type": "number"
+        },
+        "person_minutes_lost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Person Minutes Lost"
+        },
+        "reachable_only_mean_s": {
+          "title": "Reachable Only Mean S",
+          "type": "number"
+        },
+        "share_delayed_gt_600s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Share Delayed Gt 600S"
+        },
+        "total_people": {
+          "title": "Total People",
+          "type": "number"
+        },
+        "transit_only_cut_off_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transit Only Cut Off Pct"
+        },
+        "unreachable_facilities_count": {
+          "title": "Unreachable Facilities Count",
+          "type": "integer"
+        },
+        "worst_ward_cut_off_pct": {
+          "title": "Worst Ward Cut Off Pct",
+          "type": "number"
+        },
+        "worst_ward_name": {
+          "title": "Worst Ward Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pct_cut_off",
+        "cut_off_people",
+        "total_people",
+        "baseline_mean_s",
+        "reachable_only_mean_s",
+        "fixed_cohort_delta_s",
+        "median_time_s",
+        "worst_ward_name",
+        "worst_ward_cut_off_pct",
+        "unreachable_facilities_count"
+      ],
+      "title": "KPIMetrics",
+      "type": "object"
+    },
+    "PlanComparison": {
+      "properties": {
+        "background_occupancy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Background Occupancy"
+        },
+        "crowding_corridors": {
+          "items": {
+            "$ref": "#/$defs/CrowdingCorridorItem"
+          },
+          "title": "Crowding Corridors",
+          "type": "array"
+        },
+        "crowding_flag": {
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ],
+          "title": "Crowding Flag",
+          "type": "string"
+        },
+        "crowding_max_ratio": {
+          "title": "Crowding Max Ratio",
+          "type": "number"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "fleet_needed_buses": {
+          "default": 0,
+          "title": "Fleet Needed Buses",
+          "type": "integer"
+        },
+        "fleet_needed_formula": {
+          "default": "",
+          "title": "Fleet Needed Formula",
+          "type": "string"
+        },
+        "fleet_needed_patterns": {
+          "default": 0,
+          "title": "Fleet Needed Patterns",
+          "type": "integer"
+        },
+        "max_segment_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Segment Ratio"
+        },
+        "mean_time_s": {
+          "title": "Mean Time S",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "needs_rescue_hex_count": {
+          "default": 0,
+          "title": "Needs Rescue Hex Count",
+          "type": "integer"
+        },
+        "p95_segment_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P95 Segment Ratio"
+        },
+        "pct_cut_off": {
+          "title": "Pct Cut Off",
+          "type": "number"
+        },
+        "people_restored": {
+          "title": "People Restored",
+          "type": "number"
+        },
+        "people_restored_by_short_turns": {
+          "default": 0.0,
+          "title": "People Restored By Short Turns",
+          "type": "number"
+        },
+        "people_restored_by_shuttles": {
+          "default": 0.0,
+          "title": "People Restored By Shuttles",
+          "type": "number"
+        },
+        "people_restored_capped": {
+          "default": 0.0,
+          "title": "People Restored Capped",
+          "type": "number"
+        },
+        "plan_id": {
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ],
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "short_turn_extensions_count": {
+          "default": 0,
+          "title": "Short Turn Extensions Count",
+          "type": "integer"
+        },
+        "short_turns_applied_count": {
+          "default": 0,
+          "title": "Short Turns Applied Count",
+          "type": "integer"
+        },
+        "short_turns_feasible_total": {
+          "default": 0,
+          "title": "Short Turns Feasible Total",
+          "type": "integer"
+        },
+        "shuttle_count": {
+          "title": "Shuttle Count",
+          "type": "integer"
+        },
+        "shuttles": {
+          "items": {
+            "$ref": "#/$defs/ShuttlePlacement"
+          },
+          "title": "Shuttles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "plan_id",
+        "name",
+        "description",
+        "pct_cut_off",
+        "people_restored",
+        "mean_time_s",
+        "crowding_max_ratio",
+        "crowding_flag",
+        "shuttle_count",
+        "shuttles"
+      ],
+      "title": "PlanComparison",
+      "type": "object"
+    },
+    "PublishRequest": {
+      "properties": {
+        "advisory_note": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Advisory Note",
+          "type": "string"
+        },
+        "approved_shuttles": {
+          "items": {
+            "$ref": "#/$defs/ShuttlePlacement"
+          },
+          "title": "Approved Shuttles",
+          "type": "array"
+        },
+        "blocked_bridge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Bridge Ids",
+          "type": "array"
+        },
+        "blocked_edge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Edge Ids",
+          "type": "array"
+        },
+        "blocked_route_pattern_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Route Pattern Ids",
+          "type": "array"
+        },
+        "blocked_station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Station Ids",
+          "type": "array"
+        },
+        "discharge_cusecs": {
+          "default": 0,
+          "maximum": 200000,
+          "minimum": 0,
+          "title": "Discharge Cusecs",
+          "type": "integer"
+        },
+        "preset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset Id"
+        },
+        "stage_m": {
+          "default": 0.0,
+          "maximum": 25.0,
+          "minimum": 0.0,
+          "title": "Stage M",
+          "type": "number"
+        }
+      },
+      "title": "PublishRequest",
+      "type": "object"
+    },
+    "PublishResponse": {
+      "properties": {
+        "advisory_note": {
+          "title": "Advisory Note",
+          "type": "string"
+        },
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "closure_count": {
+          "title": "Closure Count",
+          "type": "integer"
+        },
+        "published_at": {
+          "title": "Published At",
+          "type": "string"
+        },
+        "shuttle_count": {
+          "title": "Shuttle Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "city_id",
+        "published_at",
+        "assumptions_hash",
+        "closure_count",
+        "shuttle_count",
+        "advisory_note"
+      ],
+      "title": "PublishResponse",
+      "type": "object"
+    },
+    "RecoverRequest": {
+      "properties": {
+        "background_occupancy": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Background Occupancy"
+        },
+        "blocked_bridge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Bridge Ids",
+          "type": "array"
+        },
+        "blocked_edge_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Edge Ids",
+          "type": "array"
+        },
+        "blocked_route_pattern_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Route Pattern Ids",
+          "type": "array"
+        },
+        "blocked_station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Station Ids",
+          "type": "array"
+        },
+        "capacity_aware": {
+          "default": false,
+          "title": "Capacity Aware",
+          "type": "boolean"
+        },
+        "connect_limit_s": {
+          "anyOf": [
+            {
+              "maximum": 14400,
+              "minimum": 60,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connect Limit S"
+        },
+        "discharge_cusecs": {
+          "anyOf": [
+            {
+              "maximum": 200000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Discharge Cusecs"
+        },
+        "facility_type": {
+          "default": "hospital",
+          "enum": [
+            "hospital",
+            "school",
+            "market",
+            "shelter",
+            "all"
+          ],
+          "title": "Facility Type",
+          "type": "string"
+        },
+        "mode": {
+          "default": "live",
+          "enum": [
+            "live",
+            "prebaked"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "preset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset Id"
+        },
+        "search_limit_s": {
+          "anyOf": [
+            {
+              "maximum": 28800,
+              "minimum": 60,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Search Limit S"
+        },
+        "shuttle_k": {
+          "default": 3,
+          "maximum": 12,
+          "minimum": 0,
+          "title": "Shuttle K",
+          "type": "integer"
+        },
+        "stage_m": {
+          "anyOf": [
+            {
+              "maximum": 25.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage M"
+        }
+      },
+      "title": "RecoverRequest",
+      "type": "object"
+    },
+    "RecoverResponse": {
+      "properties": {
+        "assumptions_hash": {
+          "title": "Assumptions Hash",
+          "type": "string"
+        },
+        "background_occupancy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Background Occupancy"
+        },
+        "baseline_red_share": {
+          "default": 0.0,
+          "title": "Baseline Red Share",
+          "type": "number"
+        },
+        "blocked_route_pattern_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Route Pattern Ids",
+          "type": "array"
+        },
+        "blocked_station_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Station Ids",
+          "type": "array"
+        },
+        "calibration_status": {
+          "default": "uncalibrated",
+          "enum": [
+            "calibrated",
+            "uncalibrated"
+          ],
+          "title": "Calibration Status",
+          "type": "string"
+        },
+        "capacity_aware": {
+          "default": false,
+          "title": "Capacity Aware",
+          "type": "boolean"
+        },
+        "capacity_aware_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity Aware Note"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "crowded_corridors": {
+          "items": {
+            "$ref": "#/$defs/CrowdingCorridorItem"
+          },
+          "title": "Crowded Corridors",
+          "type": "array"
+        },
+        "crowding_flags": {
+          "additionalProperties": {
+            "enum": [
+              "green",
+              "amber",
+              "red"
+            ],
+            "type": "string"
+          },
+          "title": "Crowding Flags",
+          "type": "object"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "data_year": {
+          "title": "Data Year",
+          "type": "integer"
+        },
+        "fleet_needed_buses": {
+          "default": 0,
+          "title": "Fleet Needed Buses",
+          "type": "integer"
+        },
+        "fleet_needed_patterns": {
+          "default": 0,
+          "title": "Fleet Needed Patterns",
+          "type": "integer"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "n_amber_routes": {
+          "default": 0,
+          "title": "N Amber Routes",
+          "type": "integer"
+        },
+        "n_red_routes": {
+          "default": 0,
+          "title": "N Red Routes",
+          "type": "integer"
+        },
+        "people_restored_by_short_turns": {
+          "default": 0.0,
+          "title": "People Restored By Short Turns",
+          "type": "number"
+        },
+        "people_restored_by_shuttles": {
+          "default": 0.0,
+          "title": "People Restored By Shuttles",
+          "type": "number"
+        },
+        "plans": {
+          "items": {
+            "$ref": "#/$defs/PlanComparison"
+          },
+          "title": "Plans",
+          "type": "array"
+        },
+        "preset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preset Id"
+        },
+        "selected_shuttles": {
+          "items": {
+            "$ref": "#/$defs/ShuttlePlacement"
+          },
+          "title": "Selected Shuttles",
+          "type": "array"
+        },
+        "short_turn_detour_coords": {
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "title": "Short Turn Detour Coords",
+          "type": "array"
+        },
+        "short_turns_applied_count": {
+          "default": 0,
+          "title": "Short Turns Applied Count",
+          "type": "integer"
+        },
+        "short_turns_feasible_total": {
+          "default": 0,
+          "title": "Short Turns Feasible Total",
+          "type": "integer"
+        },
+        "shuttle_k": {
+          "title": "Shuttle K",
+          "type": "integer"
+        },
+        "timing_ms": {
+          "title": "Timing Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "city_id",
+        "data_mode",
+        "is_synthetic",
+        "timing_ms",
+        "assumptions_hash",
+        "data_year",
+        "shuttle_k",
+        "plans",
+        "selected_shuttles",
+        "crowding_flags"
+      ],
+      "title": "RecoverResponse",
+      "type": "object"
+    },
+    "SensitivityPoint": {
+      "properties": {
+        "cut_off_people": {
+          "title": "Cut Off People",
+          "type": "number"
+        },
+        "pct_cut_off": {
+          "title": "Pct Cut Off",
+          "type": "number"
+        },
+        "threshold_min": {
+          "title": "Threshold Min",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threshold_min",
+        "pct_cut_off",
+        "cut_off_people"
+      ],
+      "title": "SensitivityPoint",
+      "type": "object"
+    },
+    "ShuttlePlacement": {
+      "properties": {
+        "corridor": {
+          "title": "Corridor",
+          "type": "string"
+        },
+        "covered_hex_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Covered Hex Ids",
+          "type": "array"
+        },
+        "crowding_flag": {
+          "enum": [
+            "green",
+            "amber",
+            "red"
+          ],
+          "title": "Crowding Flag",
+          "type": "string"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "load_ratio": {
+          "title": "Load Ratio",
+          "type": "number"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "marginal_gain": {
+          "title": "Marginal Gain",
+          "type": "number"
+        },
+        "max_segment_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Segment Ratio"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "needs_rescue_access": {
+          "default": false,
+          "title": "Needs Rescue Access",
+          "type": "boolean"
+        },
+        "p95_segment_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P95 Segment Ratio"
+        },
+        "people_restored": {
+          "title": "People Restored",
+          "type": "number"
+        },
+        "people_restored_capped": {
+          "default": 0.0,
+          "title": "People Restored Capped",
+          "type": "number"
+        },
+        "redundant_hub": {
+          "default": false,
+          "title": "Redundant Hub",
+          "type": "boolean"
+        },
+        "route_coords": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Route Coords",
+          "type": "array"
+        },
+        "short_turn_detour_coords": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Short Turn Detour Coords",
+          "type": "array"
+        },
+        "shuttle_id": {
+          "title": "Shuttle Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shuttle_id",
+        "name",
+        "corridor",
+        "lon",
+        "lat",
+        "people_restored",
+        "marginal_gain",
+        "load_ratio",
+        "crowding_flag",
+        "covered_hex_ids"
+      ],
+      "title": "ShuttlePlacement",
+      "type": "object"
+    },
+    "TransitBusPatternItem": {
+      "properties": {
+        "coords": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Coords",
+          "type": "array"
+        },
+        "edge_count": {
+          "title": "Edge Count",
+          "type": "integer"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "route_pattern_id": {
+          "title": "Route Pattern Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "route_pattern_id",
+        "label",
+        "edge_count"
+      ],
+      "title": "TransitBusPatternItem",
+      "type": "object"
+    },
+    "TransitResponse": {
+      "properties": {
+        "bus_patterns": {
+          "items": {
+            "$ref": "#/$defs/TransitBusPatternItem"
+          },
+          "title": "Bus Patterns",
+          "type": "array"
+        },
+        "city_id": {
+          "title": "City Id",
+          "type": "string"
+        },
+        "data_mode": {
+          "enum": [
+            "live",
+            "prebaked",
+            "toy"
+          ],
+          "title": "Data Mode",
+          "type": "string"
+        },
+        "is_synthetic": {
+          "title": "Is Synthetic",
+          "type": "boolean"
+        },
+        "metro_stations": {
+          "items": {
+            "$ref": "#/$defs/TransitStationItem"
+          },
+          "title": "Metro Stations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "city_id",
+        "data_mode",
+        "is_synthetic"
+      ],
+      "title": "TransitResponse",
+      "type": "object"
+    },
+    "TransitStationItem": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "title": "Lon",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "underground": {
+          "default": false,
+          "title": "Underground",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "lon",
+        "lat"
+      ],
+      "title": "TransitStationItem",
+      "type": "object"
+    },
+    "UnreachableFacility": {
+      "properties": {
+        "facility_id": {
+          "title": "Facility Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "hospital",
+            "school",
+            "market",
+            "shelter"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "facility_id",
+        "name",
+        "type",
+        "reason"
+      ],
+      "title": "UnreachableFacility",
+      "type": "object"
+    }
+  },
+  "$id": "https://anvexa.local/contracts/api_schemas.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Generated directly from src/anvexa/api/schemas.py via Pydantic models_json_schema(). Do not hand-edit.",
+  "models": {
+    "AssumptionsResponse": {
+      "$ref": "#/$defs/AssumptionsResponse"
+    },
+    "BaseResponse": {
+      "$ref": "#/$defs/BaseResponse"
+    },
+    "BridgeItem": {
+      "$ref": "#/$defs/BridgeItem"
+    },
+    "CitizenClosuresResponse": {
+      "$ref": "#/$defs/CitizenClosuresResponse"
+    },
+    "CitySummary": {
+      "$ref": "#/$defs/CitySummary"
+    },
+    "CriticalityItem": {
+      "$ref": "#/$defs/CriticalityItem"
+    },
+    "CriticalityResponse": {
+      "$ref": "#/$defs/CriticalityResponse"
+    },
+    "CrowdingCorridorItem": {
+      "$ref": "#/$defs/CrowdingCorridorItem"
+    },
+    "EvaluateRequest": {
+      "$ref": "#/$defs/EvaluateRequest"
+    },
+    "EvaluateResponse": {
+      "$ref": "#/$defs/EvaluateResponse"
+    },
+    "FacilityItem": {
+      "$ref": "#/$defs/FacilityItem"
+    },
+    "HexEvalStatus": {
+      "$ref": "#/$defs/HexEvalStatus"
+    },
+    "HexZone": {
+      "$ref": "#/$defs/HexZone"
+    },
+    "KPIMetrics": {
+      "$ref": "#/$defs/KPIMetrics"
+    },
+    "PlanComparison": {
+      "$ref": "#/$defs/PlanComparison"
+    },
+    "PublishRequest": {
+      "$ref": "#/$defs/PublishRequest"
+    },
+    "PublishResponse": {
+      "$ref": "#/$defs/PublishResponse"
+    },
+    "RecoverRequest": {
+      "$ref": "#/$defs/RecoverRequest"
+    },
+    "RecoverResponse": {
+      "$ref": "#/$defs/RecoverResponse"
+    },
+    "SensitivityPoint": {
+      "$ref": "#/$defs/SensitivityPoint"
+    },
+    "ShuttlePlacement": {
+      "$ref": "#/$defs/ShuttlePlacement"
+    },
+    "TransitBusPatternItem": {
+      "$ref": "#/$defs/TransitBusPatternItem"
+    },
+    "TransitResponse": {
+      "$ref": "#/$defs/TransitResponse"
+    },
+    "TransitStationItem": {
+      "$ref": "#/$defs/TransitStationItem"
+    },
+    "UnreachableFacility": {
+      "$ref": "#/$defs/UnreachableFacility"
+    }
+  },
+  "title": "Anvexa API Schemas"
+}
