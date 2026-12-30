@@ -1,0 +1,33 @@
+{
+  "facilities": 1705,
+  "highway_ways": 74575,
+  "rss_end_mb": 220.02,
+  "rss_start_mb": 141.57,
+  "tag_counts": {
+    "bridge": 957,
+    "incline": 130,
+    "layer": 1256,
+    "lit": 505,
+    "name": 7628,
+    "oneway": 8621,
+    "sidewalk": 274,
+    "surface": 4546,
+    "tunnel": 172,
+    "wheelchair": 28,
+    "width": 59
+  },
+  "tag_fraction": {
+    "bridge": 0.0128,
+    "incline": 0.001743,
+    "layer": 0.0168,
+    "lit": 0.0068,
+    "name": 0.1023,
+    "oneway": 0.1156,
+    "sidewalk": 0.0037,
+    "surface": 0.061,
+    "tunnel": 0.0023,
+    "wheelchair": 0.0004,
+    "width": 0.0008
+  },
+  "waterway_ways": 194
+}

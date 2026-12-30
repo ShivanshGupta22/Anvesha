@@ -1,0 +1,90 @@
+{
+  "assumptions_hash": "29b5e522b272bd5a",
+  "bbox": [
+    73.73,
+    18.41,
+    73.99,
+    18.64
+  ],
+  "city_id": "pune",
+  "city_name": "Pune",
+  "counts": {
+    "bus_snap_rate": 0.9978,
+    "dry_flyovers": 715,
+    "edges": 619603,
+    "facilities": 1705,
+    "facilities_by_type": {
+      "hospital": 1160,
+      "market": 185,
+      "school": 319,
+      "shelter": 41
+    },
+    "gtfs": {
+      "bus": {
+        "has_shapes": true,
+        "patterns_corridor": 641,
+        "seg_road_links": 902966,
+        "snap_rate": 0.9978,
+        "stops_corridor": 3174,
+        "stops_snapped": 3167,
+        "stops_total": 7011,
+        "unique_pairs_mapped": 5572,
+        "valid": true
+      },
+      "metro": {
+        "has_shapes": true,
+        "patterns_corridor": 6,
+        "seg_road_links": 0,
+        "snap_rate": 1.0,
+        "stops_corridor": 41,
+        "stops_snapped": 41,
+        "stops_total": 47,
+        "unique_pairs_mapped": 0,
+        "valid": true
+      }
+    },
+    "hex_snap_dist_max_m": 1164.06,
+    "hexes": 848,
+    "largest_component_frac": 0.9959,
+    "largest_component_nodes": 120766,
+    "metro_snap_rate": 1.0,
+    "nodes": 142350,
+    "river_bridges": 241,
+    "street_edges": 147395,
+    "street_nodes": 121263,
+    "total_pop": 6352383.22,
+    "underpasses": 270,
+    "wards_clipped": 58
+  },
+  "crs_epsg": 32643,
+  "data_year": 2020,
+  "discharge_curve": {
+    "discharges": [
+      0.0,
+      18000.0,
+      54000.0,
+      60000.0
+    ],
+    "method": "asset_threshold_anchor_isotonic",
+    "source": "pune.yaml asset_thresholds + Copernicus GLO-30 HAND",
+    "stages_m": [
+      0.0,
+      5.427,
+      9.652,
+      10.356
+    ]
+  },
+  "ingest_time_s": 162.72,
+  "is_synthetic": false,
+  "mode": "full",
+  "rss_mb": {
+    "after_graph_mb": 575.52,
+    "after_gtfs_mb": 510.46,
+    "after_hand_mb": 452.27,
+    "after_osm_mb": 246.53,
+    "after_split_mb": 421.88,
+    "end_mb": 650.16,
+    "peak_mb": 650.16,
+    "start_mb": 141.57
+  }
+}

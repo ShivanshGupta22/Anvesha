@@ -1,0 +1,104 @@
+{
+  "city_id": "pune",
+  "scope": "full",
+  "scope_note": "full snapshot ONLY \u2014 do NOT cite as full-city runtime unless scope=='full'",
+  "is_synthetic": false,
+  "assumptions_hash": "29b5e522b272bd5a",
+  "data_year": 2020,
+  "graph": {
+    "nodes": 142350,
+    "edges": 619603,
+    "hexes": 848,
+    "facilities": 1705,
+    "hospital_facilities": 1160,
+    "bridges_total": 1226,
+    "river_bridges": 241,
+    "celf_candidates_evaluated": 60
+  },
+  "machine": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_model": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count_logical": 12,
+    "ram_total_gb": 15.64,
+    "ram_available_gb": 5.99,
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  },
+  "memory_rss_mb": {
+    "start": 115.65,
+    "after_load": 243.06,
+    "after_evaluate": 253.58,
+    "after_recover": 265.38,
+    "end": 266.64,
+    "peak_observed": 266.64
+  },
+  "timings": {
+    "snapshot_load_ms": 490.942,
+    "mask_ms": {
+      "reps": 30,
+      "median_ms": 1.126,
+      "p95_ms": 1.575,
+      "min_ms": 0.724,
+      "max_ms": 1.607,
+      "mean_ms": 1.154
+    },
+    "single_facility_pass_ms": {
+      "reps": 30,
+      "median_ms": 21.993,
+      "p95_ms": 24.373,
+      "min_ms": 18.623,
+      "max_ms": 25.256,
+      "mean_ms": 21.854
+    },
+    "evaluate_3views_warm_base": {
+      "reps": 30,
+      "median_ms": 773.717,
+      "p95_ms": 799.753,
+      "min_ms": 728.845,
+      "max_ms": 811.831,
+      "mean_ms": 769.983
+    },
+    "coverage_build_ms": {
+      "reps": 30,
+      "median_ms": 216.496,
+      "p95_ms": 243.62,
+      "min_ms": 192.319,
+      "max_ms": 252.611,
+      "mean_ms": 219.179
+    },
+    "celf_select_ms": {
+      "reps": 30,
+      "median_ms": 0.2,
+      "p95_ms": 0.216,
+      "min_ms": 0.197,
+      "max_ms": 0.257,
+      "mean_ms": 0.204
+    },
+    "recover_plans_abc": {
+      "reps": 30,
+      "median_ms": 1021.377,
+      "p95_ms": 1059.48,
+      "min_ms": 969.117,
+      "max_ms": 1100.593,
+      "mean_ms": 1022.209
+    },
+    "criticality_all_river_bridges_ms": 54193.092,
+    "criticality_reps": 1
+  },
+  "scenario_snapshot": {
+    "discharge_cusecs": 40000,
+    "stage_m": 8.009,
+    "pct_cut_off": 3.45,
+    "cut_off_people": 216909.7,
+    "closed_crossings": 351,
+    "plan_c_restored": 0.0,
+    "top_bridge": "Paud Road",
+    "top_bridge_delta_s": 0.0
+  },
+  "synthetic": {
+    "single_pass_kernel_ms": 3.04,
+    "graph": "20,000 nodes / 60,000 edges / 40 sources (SciPy CSR shortest-path kernel only)",
+    "warning": "Strictly separate from real-city snapshot timings above; do NOT cite as full Pune runtime."
+  }
+}

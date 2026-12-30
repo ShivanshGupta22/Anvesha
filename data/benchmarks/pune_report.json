@@ -1,0 +1,64 @@
+{
+  "city_id": "pune",
+  "scope": "corridor",
+  "scope_note": "corridor snapshot ONLY \u2014 do NOT cite as full-city runtime unless scope=='full'",
+  "is_synthetic": false,
+  "assumptions_hash": "29b5e522b272bd5a",
+  "data_year": 2020,
+  "graph": {
+    "nodes": 29372,
+    "edges": 121564,
+    "hexes": 96,
+    "facilities": 602,
+    "bridges_total": 328,
+    "river_bridges": 70
+  },
+  "machine": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count_logical": 12,
+    "ram_total_gb": 15.64,
+    "ram_available_gb": 4.87,
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  },
+  "memory_rss_mb": {
+    "start": 115.8,
+    "after_load": 157.7,
+    "after_evaluate": 158.63,
+    "after_recover": 157.72,
+    "end": 158.77,
+    "peak_observed": 158.77
+  },
+  "timings": {
+    "snapshot_load_ms": 157.31,
+    "evaluate_3views_warm_base": {
+      "reps": 30,
+      "median_ms": 138.57,
+      "p95_ms": 143.36,
+      "min_ms": 136.92,
+      "max_ms": 143.67,
+      "mean_ms": 139.67
+    },
+    "recover_plans_abc": {
+      "reps": 5,
+      "median_ms": 186.86,
+      "p95_ms": 187.9,
+      "min_ms": 186.13,
+      "max_ms": 187.96,
+      "mean_ms": 187.09
+    },
+    "criticality_all_river_bridges_ms": 3534.62
+  },
+  "scenario_snapshot": {
+    "discharge_cusecs": 40000,
+    "stage_m": 8.009,
+    "pct_cut_off": 26.55,
+    "cut_off_people": 591566.1,
+    "closed_crossings": 95,
+    "plan_c_restored": 123520.0,
+    "top_bridge": "Babasaheb Ambedkar Bridge",
+    "top_bridge_delta_s": 2.2
+  },
+  "synthetic_reference_note": "Earlier toy/synthetic routing timings (~3.04 ms) are strictly separate and NOT included above."
+}

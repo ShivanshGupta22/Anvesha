@@ -1,0 +1,221 @@
+{
+  "city_id": "pune",
+  "scope": "full",
+  "data_mode": "prebaked",
+  "is_synthetic": false,
+  "assumptions_hash": "72b3eaf57ff9b49f",
+  "snapshot_manifest_hash": "72b3eaf57ff9b49f",
+  "data_year": 2020,
+  "recovery_ks": [
+    3,
+    5,
+    10
+  ],
+  "total_bake_s": 193.46,
+  "criticality_file": "criticality.json",
+  "presets": [
+    {
+      "id": "flood_18k",
+      "label": "Flood 18,000 cusecs",
+      "description": "River discharge scenario at 18,000 cusecs with connected HAND closures.",
+      "file": "flood_18k.json",
+      "discharge_cusecs": 18000,
+      "stage_m": 5.427,
+      "blocked_bridge_ids": [],
+      "blocked_station_ids": [],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 1.68,
+      "cut_off_people": 105522.7,
+      "pct_all_three": 95.99,
+      "closed_crossings": 333,
+      "short_turns_feasible_total": 2316,
+      "short_turns_applied_count": 2316,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 14625.62
+    },
+    {
+      "id": "flood_30k",
+      "label": "Flood 30,000 cusecs",
+      "description": "River discharge scenario at 30,000 cusecs with connected HAND closures.",
+      "file": "flood_30k.json",
+      "discharge_cusecs": 30000,
+      "stage_m": 6.835,
+      "blocked_bridge_ids": [],
+      "blocked_station_ids": [],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 2.09,
+      "cut_off_people": 131168.6,
+      "pct_all_three": 95.67,
+      "closed_crossings": 343,
+      "short_turns_feasible_total": 2543,
+      "short_turns_applied_count": 2543,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 14791.14
+    },
+    {
+      "id": "flood_40k",
+      "label": "Flood 40,000 cusecs",
+      "description": "River discharge scenario at 40,000 cusecs with connected HAND closures.",
+      "file": "flood_40k.json",
+      "discharge_cusecs": 40000,
+      "stage_m": 8.009,
+      "blocked_bridge_ids": [],
+      "blocked_station_ids": [],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 3.45,
+      "cut_off_people": 216909.7,
+      "pct_all_three": 94.24,
+      "closed_crossings": 351,
+      "short_turns_feasible_total": 2466,
+      "short_turns_applied_count": 2466,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 14545.12
+    },
+    {
+      "id": "flood_60k",
+      "label": "Flood 60,000 cusecs",
+      "description": "River discharge scenario at 60,000 cusecs with connected HAND closures.",
+      "file": "flood_60k.json",
+      "discharge_cusecs": 60000,
+      "stage_m": 10.356,
+      "blocked_bridge_ids": [],
+      "blocked_station_ids": [],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 5.76,
+      "cut_off_people": 362319.1,
+      "pct_all_three": 92.05,
+      "closed_crossings": 365,
+      "short_turns_feasible_total": 2707,
+      "short_turns_applied_count": 2707,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 17200.47
+    },
+    {
+      "id": "critical_bridges",
+      "label": "Top-3 critical bridges",
+      "description": "Derived strictly from criticality extras top-3 ranking via build_critical_bridge_preset().",
+      "file": "critical_bridges.json",
+      "discharge_cusecs": 0,
+      "stage_m": 0.0,
+      "blocked_bridge_ids": [
+        "way:250317049",
+        "way:860674984",
+        "way:25955611"
+      ],
+      "blocked_station_ids": [],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 0.07,
+      "cut_off_people": 4696.9,
+      "pct_all_three": 97.71,
+      "closed_crossings": 3,
+      "short_turns_feasible_total": 0,
+      "short_turns_applied_count": 0,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 3554.65
+    },
+    {
+      "id": "metro_outage",
+      "label": "Underground Metro Outage",
+      "description": "Closes the 5 underground metro stations along the North-South corridor while surface buses remain open.",
+      "file": "metro_outage.json",
+      "discharge_cusecs": 0,
+      "stage_m": 0.0,
+      "blocked_bridge_ids": [],
+      "blocked_station_ids": [
+        "District Court",
+        "Kasba Peth",
+        "Mahatma Phule Mandai",
+        "Shivajinagar",
+        "Swargate"
+      ],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 0.0,
+      "cut_off_people": 0.0,
+      "pct_all_three": 97.79,
+      "closed_crossings": 0,
+      "short_turns_feasible_total": 0,
+      "short_turns_applied_count": 0,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 3305.27
+    },
+    {
+      "id": "combined_hub_bridge",
+      "label": "Combined Hub & Top Bridge Outage",
+      "description": "Combines underground metro station outage at Swargate with the top-ranked critical river bridge from criticality extras.",
+      "file": "combined_hub_bridge.json",
+      "discharge_cusecs": 0,
+      "stage_m": 0.0,
+      "blocked_bridge_ids": [
+        "way:250317049"
+      ],
+      "blocked_station_ids": [
+        "Swargate"
+      ],
+      "blocked_route_pattern_ids": [],
+      "facility_type": "hospital",
+      "shuttle_k": 3,
+      "recovery_ks": [
+        3,
+        5,
+        10
+      ],
+      "limit_s": 3600,
+      "pct_cut_off": 0.07,
+      "cut_off_people": 4696.9,
+      "pct_all_three": 97.71,
+      "closed_crossings": 1,
+      "short_turns_feasible_total": 0,
+      "short_turns_applied_count": 0,
+      "calibration_status": "uncalibrated",
+      "bake_ms": 3592.8
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "assumptions_hash": "29b5e522b272bd5a",
+  "bridge_underpass_slope_nulled_count": 4764,
+  "city_id": "pune",
+  "compact_flag_bits": {
+    "DRY_FLYOVER": 32,
+    "LIT": 2,
+    "MAIN_ROAD": 64,
+    "RIVER_BRIDGE": 16,
+    "STEPS": 1,
+    "UNDERPASS": 8,
+    "UNLIT": 4
+  },
+  "compressed": true,
+  "data_year": 2020,
+  "edge_map_schema": [
+    "src_edge_id",
+    "osm_way_id"
+  ],
+  "edge_schema": [
+    "u",
+    "v",
+    "walk_s_or_neg1",
+    "transit_s_or_neg1",
+    "vehicle_s_or_neg1",
+    "layer",
+    "compact_flags",
+    "hand_m",
+    "slope_pct",
+    "route_pattern_id"
+  ],
+  "edges_count": 619603,
+  "facilities_count": 1705,
+  "files": {
+    "bus_seg_map": {
+      "bytes": 1019794,
+      "file": "bus_seg_map.json.gz",
+      "raw_bytes": 6734610,
+      "sha256": "16039b46591d3def484acc3486858ab5a4b0bc121f4a45744dbf8ac6e399a6d5"
+    },
+    "edge_chunks": [
+      {
+        "bytes": 2961233,
+        "file": "edges_000.json.gz",
+        "raw_bytes": 19081455,
+        "sha256": "bb10481e068a78359364137b7be06959b5f5b549f800f446c83e36e88cde55d9"
+      },
+      {
+        "bytes": 1607639,
+        "file": "edges_001.json.gz",
+        "raw_bytes": 10419587,
+        "sha256": "579b5bd824e9b38e0aee5bb5ecfd0756f21eb14986d98ee6cf6d0f05f2aa0cad"
+      }
+    ],
+    "edge_map_chunks": [
+      {
+        "bytes": 852382,
+        "file": "edge_map_000.json.gz",
+        "raw_bytes": 7549001,
+        "sha256": "f57d75ff1f2a076ebe1d8c64a8963d8c78c3a56a907bcaa53a856b897001f246"
+      },
+      {
+        "bytes": 535784,
+        "file": "edge_map_001.json.gz",
+        "raw_bytes": 3838113,
+        "sha256": "79000045ea901c9fb1651b41d3a92e73c94a5dab943b466105bff6a35f2aab9e"
+      }
+    ],
+    "facilities": {
+      "bytes": 55109,
+      "file": "facilities.json.gz",
+      "raw_bytes": 228578,
+      "sha256": "6d7cab7bddef4f129ae9daffb64b49c8bbb83374e58b30c03675c2d532036a82"
+    },
+    "nodes": {
+      "bytes": 631751,
+      "file": "nodes.json.gz",
+      "raw_bytes": 2530723,
+      "sha256": "7b28a82a5271a619f2a790261991f0e03ba1b67a4689d5eb3e35825664d44bca"
+    },
+    "route_meta": {
+      "bytes": 4251,
+      "file": "route_meta.json.gz",
+      "raw_bytes": 51492,
+      "sha256": "604072cd1164fe7b346ea52381b9f9f6d327ee66bc22577c83825ab70b2a363f"
+    }
+  },
+  "is_synthetic": false,
+  "layer_enum": {
+    "ALIGHT": 5,
+    "BOARD": 4,
+    "BUS_RIDE": 2,
+    "METRO_RIDE": 3,
+    "TRANSFER": 6,
+    "VEHICLE": 1,
+    "WALK": 0
+  },
+  "layers_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "main_road_edges_count": 252191,
+  "main_road_proxy": "bus_corridor_way_id",
+  "max_chunk_bytes": 25165824,
+  "nodes_count": 142350,
+  "osm_incline_override_count": 0,
+  "route_meta_summary": {
+    "bus_count": 641,
+    "count": 647,
+    "gtfs_count": 601,
+    "metro_count": 6,
+    "pattern_id_count": 46
+  },
+  "schema_version": "v2",
+  "scope": "full",
+  "slope_policy": "osm_incline_if_present;null_on_bridge_or_underpass;dem_on_regular_streets",
+  "total_bytes": 7667943,
+  "total_mb": 7.313,
+  "vehicle_edges_count": 262199,
+  "version": "a4131fa0ea412d8e379582f045b67e4928f4e01b5c212be2e2d9c0f87e645658"
+}
