@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "maplibre-gl": "^5.0.0",
     "pmtiles": "^4.0.0",
     "react": "^19.0.0",

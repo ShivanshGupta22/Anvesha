@@ -6,18 +6,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://anvexa-api.onrender.com/api/$1"
-    },
-    {
-      "source": "/tiles/(.*)",
-      "destination": "https://anvexa-api.onrender.com/tiles/$1"
-    },
-    {
-      "source": "/phone-pack/(.*)",
-      "destination": "https://anvexa-api.onrender.com/phone-pack/$1"
-    },
-    {
       "source": "/((?!assets/|fonts/|sprites/|api/|tiles/|phone-pack/|worker_router\\.js).*)",
       "destination": "/index.html"
     }
