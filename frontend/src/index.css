@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@theme {
+  --color-surface: #f6f4e9;
+  --color-ink: #172a23;
+  --color-muted: #4f6157;
+  --color-line: #d6dbce;
+  --color-teal: #195842;
+  --color-mint: #e0ebd7;
+  --color-forest: #182e26;
+  --color-signal: #f9e276;
+  --color-paper: #fdfbf2;
+  --color-hazard: #97243e;
+  --color-hazard-soft: #fff2ef;
+  --color-hazard-line: #ebc7cc;
+}
+
+:root {
+  --anx-bg: #f6f4e9;
+  --anx-surface: #fdfbf2;
+  --anx-border: #d6dbce;
+  --anx-ink: #172a23;
+  --anx-muted: #4f6157;
+  --anx-teal: #195842;
+  --anx-forest: #182e26;
+  --anx-signal: #f9e276;
+  --anx-mint: #e0ebd7;
+  --anx-sky: #0670a1;
+  --anx-emerald: #195842;
+  --anx-amber: #a05414;
+  --anx-rose: #97243e;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    height: 100%;
+    margin: 0;
+    background-color: var(--anx-bg);
+    color: var(--anx-ink);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans Devanagari", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
+    outline: 2px solid var(--anx-teal);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.maplibregl-map {
+  font-family: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hatch-swatch {
+  width: 12px;
+  height: 10px;
+  display: inline-block;
+  border-radius: 2px;
+  border: 1px solid #ae4860;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f9d6d8,
+    #f9d6d8 2.5px,
+    #c75c6a 2.5px,
+    #c75c6a 4.5px
+  );
+}
+
+.anvexa-popup .maplibregl-popup-content {
+  background: #fdfbf2;
+  color: #172a23;
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.42;
+  box-shadow: 3px 3px 0 rgba(24, 46, 38, 0.14);
+  border: 1px solid #d6dbce;
+}
+
+@keyframes anvexa-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anvexa-view-enter {
+  animation: anvexa-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes anvexa-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.anvexa-skeleton {
+  background: linear-gradient(90deg, #e7e8dc 25%, #f4f3ea 50%, #e7e8dc 75%);
+  background-size: 200% 100%;
+  animation: anvexa-shimmer 1.35s ease-in-out infinite;
+}
+
+.anvexa-popup .maplibregl-popup-tip {
+  border-top-color: #fdfbf2;
+  border-bottom-color: #fdfbf2;
+  border-left-color: #fdfbf2;
+  border-right-color: #fdfbf2;
+}
+
+.anvexa-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c2cbb9 transparent;
+}
+.anvexa-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.anvexa-scroll::-webkit-scrollbar-thumb {
+  background-color: #c2cbb9;
+  border-radius: 9999px;
+}
+.anvexa-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.maplibregl-ctrl-group {
+  border: 1px solid #d6dbce !important;
+  border-radius: 6px !important;
+  background: #fdfbf2 !important;
+  box-shadow: 2px 2px 0 rgba(24, 46, 38, 0.12) !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button {
+  background: #fdfbf2 !important;
+  color: #172a23 !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background: #e0ebd7 !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid #d6dbce !important;
+}
+
+.citizen-map .maplibregl-ctrl-bottom-right {
+  bottom: 48px !important;
+  right: 2px !important;
+}
+
+@media (max-width: 639px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: 48px !important;
+    right: 2px !important;
+  }
+}
+
+.maplibregl-ctrl-scale {
+  background: rgba(253, 251, 242, 0.9) !important;
+  border-color: #4f6157 !important;
+  color: #172a23 !important;
+  border-radius: 3px;
+  font-weight: 700;
+}
