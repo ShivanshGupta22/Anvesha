@@ -1,0 +1,18 @@
+id: surat
+name: Surat
+bbox_full: [72.73, 21.10, 72.92, 21.25]
+bbox_corridor: [72.78, 21.16, 72.86, 21.22]
+named_rivers:
+  - Tapi
+  - Mindhola
+underground_metro_stations: []
+flood_ladder: []
+asset_thresholds: []
+population_source: WorldPop
+population_year: 2020
+showcase_event: 2006 Ukai Dam flood release (illustrative second-city portability test)
+raw_files:
+  osm_pbf: data/raw/western-zone-latest.osm.pbf
+  dem_tif: data/raw/Copernicus_DSM_COG_10_N21_00_E072_00_DEM.tif
+  worldpop_tif: data/raw/ind_ppp_2020_1km_Aggregated.tif
+  wards_geojson: data/raw/surat_wards.geojson

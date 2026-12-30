@@ -1,0 +1,97 @@
+id: pune
+name: Pune
+bbox_full: [73.73, 18.41, 73.99, 18.64]
+bbox_corridor: [73.81, 18.48, 73.89, 18.56]
+named_rivers:
+  - Mula
+  - Mutha
+  - Mula-Mutha
+  - Pavana
+  - Indrayani
+underground_metro_stations:
+  - Shivajinagar
+  - District Court
+  - Kasba Peth
+  - Mahatma Phule Mandai
+  - Swargate
+flood_ladder:
+  - discharge_cusecs: 18000
+    locality: Bhide Bridge
+    lon: 73.8439
+    lat: 18.5153
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 28000
+    locality: Khilare Vasti
+    lon: 73.8330
+    lat: 18.5080
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 30000
+    locality: Kamgar Putla
+    lon: 73.8570
+    lat: 18.5320
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 35000
+    locality: Pulachi Wadi
+    lon: 73.8425
+    lat: 18.5165
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 40000
+    locality: Tofkhana and Deccan PMP bus stop area
+    lon: 73.8455
+    lat: 18.5180
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 45000
+    locality: Narayan Peth and Shaniwar Peth
+    lon: 73.8505
+    lat: 18.5185
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 50000
+    locality: Shivajinagar riverbank
+    lon: 73.8545
+    lat: 18.5310
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 54000
+    locality: Jayant Tilak Bridge
+    lon: 73.8602
+    lat: 18.5262
+    source: The Bridge Chronicle, 27 Jul 2024
+  - discharge_cusecs: 60000
+    locality: Patil Estate
+    lon: 73.8530
+    lat: 18.5360
+    source: The Bridge Chronicle, 27 Jul 2024
+asset_thresholds:
+  - name: Bhide Bridge
+    discharge_cusecs: 18000
+    source: The Bridge Chronicle, 27 Jul 2024
+  - name: Jayant Tilak Bridge
+    discharge_cusecs: 54000
+    source: The Bridge Chronicle, 27 Jul 2024
+presets:
+  - id: metro_outage
+    label: Underground Metro Outage
+    description: Closes the 5 underground metro stations along the North-South corridor while surface buses remain open.
+    blocked_station_ids:
+      - Shivajinagar
+      - District Court
+      - Kasba Peth
+      - Mahatma Phule Mandai
+      - Swargate
+  - id: combined_hub_bridge
+    label: Combined Hub & Top Bridge Outage
+    description: Combines underground metro station outage at Swargate with the top-ranked critical river bridge from criticality extras.
+    blocked_station_ids:
+      - Swargate
+    bridge_selector:
+      source: criticality_extras
+      top_k: 1
+population_source: WorldPop
+population_year: 2020
+showcase_event: 25 July 2024 Khadakwasla discharge (~40,000 cusecs)
+raw_files:
+  osm_pbf: data/raw/western-zone-latest.osm.pbf
+  dem_tif: data/raw/Copernicus_DSM_COG_10_N18_00_E073_00_DEM.tif
+  worldpop_tif: data/raw/ind_ppp_2020_1km_Aggregated.tif
+  bus_gtfs: data/raw/pune_bus.zip
+  metro_gtfs: data/raw/pune_metro.zip
+  wards_geojson: data/raw/pune_wards.geojson

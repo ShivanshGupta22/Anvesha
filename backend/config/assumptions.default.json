@@ -1,0 +1,175 @@
+{
+  "background_occupancy": {
+    "note": "Assumed pre-existing background load factor on transit vehicles before displaced demand",
+    "source": "assumption",
+    "value": 0.6
+  },
+  "bridge_river_buffer_m": {
+    "note": "Buffer around named river/canal centerlines to distinguish river bridges from dry flyovers",
+    "source": "assumption",
+    "value": 40.0
+  },
+  "bus_vehicle_capacity": {
+    "note": "Standard urban bus seat+crush assumption; editable in UI drawer",
+    "source": "assumption",
+    "value": 60
+  },
+  "congestion_factor": {
+    "note": "Global link travel-time congestion multiplier (1.0 = off)",
+    "source": "assumption",
+    "value": 1.0
+  },
+  "connect_limit_s": {
+    "hospital": 1800,
+    "market": 1800,
+    "note": "Per-type connectivity cutoff (s)",
+    "school": 1500,
+    "source": "assumption"
+  },
+  "crowding_amber": {
+    "note": "Load/capacity stress warning threshold",
+    "source": "assumption",
+    "value": 0.85
+  },
+  "crowding_pctile": {
+    "note": "Percentile of segment load/capacity ratio reported for corridor crowding",
+    "source": "assumption",
+    "value": 95
+  },
+  "crowding_red": {
+    "note": "Load/capacity overload threshold",
+    "source": "assumption",
+    "value": 1.0
+  },
+  "depth_speed_enabled": {
+    "note": "Toggle depth-dependent speed reduction on inundated links (false = binary closure)",
+    "source": "assumption",
+    "value": false
+  },
+  "essential_trip_rate": {
+    "note": "Peak-hour share of residents making essential trips",
+    "source": "assumption",
+    "value": 0.12
+  },
+  "hospital_limit_s": {
+    "note": "30-minute essential hospital reach cutoff",
+    "source": "assumption",
+    "value": 1800
+  },
+  "market_limit_s": {
+    "note": "30-minute market reach cutoff",
+    "source": "assumption",
+    "value": 1800
+  },
+  "max_celf_candidates": {
+    "note": "Cap on generated shuttle candidates for CELF precomputed coverage sets",
+    "source": "assumption",
+    "value": 60
+  },
+  "metro_vehicle_capacity": {
+    "note": "Urban metro trainset capacity per departure",
+    "source": "assumption",
+    "value": 900
+  },
+  "min_w_s": {
+    "note": "Epsilon positive weight floor preventing 0.0 CSR teleport/drop traps (Trap T-1/T-2)",
+    "source": "literature",
+    "value": 0.001
+  },
+  "safety_lit_factor": {
+    "note": "Walk cost multiplier for lit=yes ways",
+    "source": "assumption",
+    "value": 1.0
+  },
+  "safety_proxy_weights": {
+    "isolated_stretch": 1.4,
+    "note": "Proxy weights — NOT measured safety; configurable",
+    "primary_to_tertiary": 1.0,
+    "residential_local": 1.25,
+    "source": "assumption"
+  },
+  "safety_unknown_factor": {
+    "note": "Walk cost multiplier when OSM lit tag is absent",
+    "source": "assumption",
+    "value": 1.6
+  },
+  "safety_unlit_factor": {
+    "note": "Walk cost multiplier for lit=no ways",
+    "source": "assumption",
+    "value": 3.5
+  },
+  "school_limit_s": {
+    "note": "25-minute school reach cutoff",
+    "source": "assumption",
+    "value": 1500
+  },
+  "search_limit_s": {
+    "note": "Upper search time cutoff (s) for routing passes before truncation",
+    "source": "assumption",
+    "value": 7200
+  },
+  "seed": {
+    "note": "Deterministic seed for all random sampling and tests",
+    "source": "assumption",
+    "value": 20270101
+  },
+  "share_using_transit": {
+    "note": "Mode share of displaced essential trips using public transit",
+    "source": "assumption",
+    "value": 0.45
+  },
+  "short_turn_apply_cap": {
+    "note": "Optional cap on applied short-turn extensions (null = uncapped)",
+    "source": "assumption",
+    "value": null
+  },
+  "short_turn_max_detour_m": {
+    "note": "Max added detour distance (m) allowed for short-turn recovery extensions",
+    "source": "assumption",
+    "value": 1500.0
+  },
+  "shuttle_speed_mps": {
+    "note": "Emergency shuttle average speed (~18 km/h)",
+    "source": "assumption",
+    "value": 5.0
+  },
+  "shuttle_wait_s": {
+    "note": "Assumed emergency shuttle boarding wait (5 min)",
+    "source": "assumption",
+    "value": 300.0
+  },
+  "slope_cap_pct": {
+    "note": "Maximum step-free walk slope grade (%)",
+    "source": "assumption",
+    "value": 8.0
+  },
+  "steps_multiplier": {
+    "note": "Non-step-free penalty factor for highway=steps",
+    "source": "assumption",
+    "value": 1.5
+  },
+  "transfer_max_m": {
+    "note": "Maximum street-to-stop or stop-to-station walk snap/transfer distance",
+    "source": "assumption",
+    "value": 400.0
+  },
+  "vehicle_speed_mps": {
+    "default": 5.56,
+    "living_street": 3.33,
+    "motorway": 16.67,
+    "note": "Default free-flow vehicle speed by OSM highway class (m/s)",
+    "primary": 8.33,
+    "residential": 4.17,
+    "secondary": 6.94,
+    "service": 3.33,
+    "source": "assumption",
+    "tertiary": 5.56,
+    "trunk": 11.11,
+    "unclassified": 4.17
+  },
+  "walk_speed_mps": {
+    "note": "Average walking speed (~4.5 km/h)",
+    "source": "literature",
+    "value": 1.25
+  }
+}
