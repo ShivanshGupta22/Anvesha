@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anvexa-react-offline-v2';
+const CACHE_NAME = 'anvexa-react-offline-v3';
 const PACK_CACHE_PREFIX = 'anvexa-pack-';
 const PACK_META_PREFIX = 'anvexa-pack-meta-';
 const PACK_STAGING_PREFIX = 'anvexa-pack-staging-';
@@ -15,7 +15,9 @@ const NETWORK_FIRST_PATHS = new Set(['/', '/admin', '/worker_router.js']);
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(url))))
+      .then((cache) => Promise.allSettled(
+        SHELL.map((url) => fetch(url, { cache: 'reload' }).then((res) => (res.ok ? cache.put(url, res) : undefined))),
+      ))
       .then(() => self.skipWaiting()),
   );
 });
@@ -123,26 +125,40 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Exclude CSV exports from API cache
-  if (url.pathname.endsWith('/report.csv')) {
+  // Exclude CSV exports and live place searches from API cache
+  if (url.pathname.endsWith('/report.csv') || /\/api\/city\/[^/]+\/places\/search$/.test(url.pathname)) {
     return;
   }
 
   // Network-first for live JSON APIs with offline cache fallback scoped to CACHE_NAME
   if (url.pathname.startsWith('/api/')) {
+    const isClosures = /\/api\/city\/[^/]+\/citizen\/closures$/.test(url.pathname);
+    const shouldCache = req.cache !== 'no-store' || isClosures;
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok && res.status === 200) {
+          if (res.ok && res.status === 200 && shouldCache) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => matchShellCache(req).then((hit) => hit || new Response(
-          JSON.stringify({ detail: 'Offline — no cached response' }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } },
-        ))),
+        .catch(() => matchShellCache(req).then((hit) => {
+          if (hit) {
+            if (!isClosures) return hit;
+            const headers = new Headers(hit.headers);
+            headers.set('X-Anvexa-Sw-Cache', '1');
+            return new Response(hit.body, {
+              status: hit.status,
+              statusText: hit.statusText,
+              headers,
+            });
+          }
+          return new Response(
+            JSON.stringify({ detail: 'Offline — no cached response' }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } },
+          );
+        })),
     );
     return;
   }

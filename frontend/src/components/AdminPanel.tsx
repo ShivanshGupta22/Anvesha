@@ -87,6 +87,8 @@ interface AdminPanelProps {
   dockRight?: boolean
   onToggleDock?: () => void
   onCollapse?: () => void
+  adminToken?: string
+  onAdminTokenChange?: (token: string) => void
 }
 
 const DISCHARGE_CHIPS = [0, 18000, 30000, 40000, 60000]
@@ -355,6 +357,8 @@ export function AdminPanel({
   dockRight = false,
   onToggleDock,
   onCollapse,
+  adminToken: adminTokenProp,
+  onAdminTokenChange,
 }: AdminPanelProps) {
   const [adminTab, setAdminTab] = useState<'overview' | 'impact' | 'sms' | 'settings'>('overview')
   const [mobileOpen, setMobileOpen] = useState(true)
@@ -377,21 +381,41 @@ export function AdminPanel({
   const [drawerOpen, setDrawerOpen] = useState(true)
   const [critTab, setCritTab] = useState<'bridges' | 'arterials' | 'transit'>('bridges')
   const [advisoryNote, setAdvisoryNote] = useState('')
-  const [adminToken, setAdminToken] = useState('')
+  const [adminTokenLocal, setAdminTokenLocal] = useState('')
+  const adminToken = adminTokenProp !== undefined ? adminTokenProp : adminTokenLocal
+  const setAdminToken = (val: string) => {
+    setAdminTokenLocal(val)
+    onAdminTokenChange?.(val)
+  }
   const [publishing, setPublishing] = useState(false)
   const [savingAssump, setSavingAssump] = useState(false)
   const [assumpMsg, setAssumpMsg] = useState<string | null>(null)
   const [smsReportsLocal, setSmsReportsLocal] = useState<CitizenReportItem[]>([])
   const [smsOpenCountLocal, setSmsOpenCountLocal] = useState(0)
   const smsReports = smsReportsProp ?? smsReportsLocal
-  const smsOpenCount = smsReportsProp
-    ? smsReportsProp.filter((r) => r.status === 'open').length
-    : smsOpenCountLocal
+  const smsOpenCount =
+    smsReportsProp !== undefined
+      ? Math.max(smsOpenCountLocal, smsReportsProp.filter((r) => r.status === 'open').length)
+      : smsOpenCountLocal
   const updateSmsReports = (next: CitizenReportItem[], nextOpen: number) => {
     setSmsReportsLocal(next)
     setSmsOpenCountLocal(nextOpen)
     onSmsReportsChange?.(next, nextOpen)
   }
+  const smsAbortRef = useRef<AbortController | null>(null)
+  const activeCityIdRef = useRef(base.city.id)
+  activeCityIdRef.current = base.city.id
+  useEffect(() => {
+    smsAbortRef.current?.abort()
+    setSmsReportsLocal([])
+    setSmsOpenCountLocal(0)
+    setSmsInboxMsg(null)
+    setSmsHasMore(false)
+    setSmsTotalCount(0)
+    return () => {
+      smsAbortRef.current?.abort()
+    }
+  }, [base.city.id])
   const [smsInboxMsg, setSmsInboxMsg] = useState<string | null>(null)
   const [smsLoading, setSmsLoading] = useState(false)
   const [smsHasMore, setSmsHasMore] = useState(false)
@@ -483,6 +507,8 @@ export function AdminPanel({
     const m = new Map<string, string>()
     for (const s of transit?.metro_stations ?? []) {
       m.set(s.id, s.name)
+      m.set(s.id.toLowerCase(), s.name)
+      m.set(s.name.toLowerCase(), s.name)
     }
     return m
   }, [transit?.metro_stations])
@@ -890,7 +916,7 @@ export function AdminPanel({
               )
             })}
             {blockedStationIds.map((sid) => {
-                const label = stationNameById.get(sid) ?? sid
+                const label = stationNameById.get(sid) ?? stationNameById.get(sid.toLowerCase()) ?? sid
                 return (
                   <button
                     key={`st-${sid}`}
@@ -987,6 +1013,15 @@ export function AdminPanel({
             </div>
             {autoSyncError && (
               <div className="text-[10px] font-semibold leading-snug">{autoSyncError}</div>
+            )}
+            {!autoSyncError && !publishOpen && publishStatus && (
+              <div
+                className={`text-[10px] font-semibold leading-snug ${
+                  publishStatus.isErr ? 'text-hazard' : 'text-teal'
+                }`}
+              >
+                {publishStatus.msg}
+              </div>
             )}
           </div>
 
@@ -1917,19 +1952,27 @@ export function AdminPanel({
                 type="button"
                 disabled={smsLoading}
                 onClick={() => {
+                  smsAbortRef.current?.abort()
+                  const ctrl = new AbortController()
+                  smsAbortRef.current = ctrl
+                  const reqCity = base.city.id
                   setSmsLoading(true)
                   setSmsInboxMsg(null)
-                  fetchCityReports(base.city.id, adminToken, undefined, { limit: 30, offset: 0 })
+                  fetchCityReports(reqCity, adminToken, ctrl.signal, { limit: 30, offset: 0 })
                     .then((res) => {
+                      if (ctrl.signal.aborted || activeCityIdRef.current !== reqCity) return
                       updateSmsReports(res.reports, res.open_count)
                       setSmsHasMore(Boolean(res.has_more))
                       setSmsTotalCount(res.total_count ?? res.reports.length)
                       if (res.reports.length === 0) setSmsInboxMsg('No help requests received yet.')
                     })
                     .catch((err: unknown) => {
+                      if (ctrl.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return
                       setSmsInboxMsg(err instanceof Error ? err.message : String(err))
                     })
-                    .finally(() => setSmsLoading(false))
+                    .finally(() => {
+                      if (!ctrl.signal.aborted) setSmsLoading(false)
+                    })
                 }}
                 className="rounded-md bg-forest px-2.5 py-1.5 text-[11px] font-bold text-paper hover:bg-teal disabled:opacity-60 cursor-pointer shrink-0"
               >
@@ -2026,22 +2069,31 @@ export function AdminPanel({
                           key={targetStatus}
                           type="button"
                           onClick={() => {
-                            // Optimistic UI update with rollback on error
-                            const prevReports = smsReports
+                            // Optimistic UI update — revert only this item on error so concurrent actions aren't wiped
+                            const reqCity = base.city.id
+                            const targetId = rep.id
+                            const prevStatus = rep.status
                             const optimistic = smsReports.map((it) =>
-                              it.id === rep.id ? { ...it, status: targetStatus } : it,
+                              it.id === targetId ? { ...it, status: targetStatus } : it,
                             )
-                            updateSmsReports(
-                              optimistic,
-                              optimistic.filter((it) => it.status === 'open').length,
-                            )
+                            const nextOpen = Math.max(0, smsOpenCount - 1)
+                            updateSmsReports(optimistic, nextOpen)
                             setSmsInboxMsg(null)
-                            resolveCityReport(base.city.id, rep.id, targetStatus, adminToken).catch(
+                            resolveCityReport(reqCity, targetId, targetStatus, adminToken).catch(
                               (err: unknown) => {
-                                updateSmsReports(
-                                  prevReports,
-                                  prevReports.filter((it) => it.status === 'open').length,
-                                )
+                                if (activeCityIdRef.current !== reqCity) return
+                                setSmsReportsLocal((curr) => {
+                                  const src = curr.length > 0 ? curr : smsReports
+                                  const reverted = src.map((it) =>
+                                    it.id === targetId ? { ...it, status: prevStatus } : it,
+                                  )
+                                  setSmsOpenCountLocal((c) => {
+                                    const restoredOpen = c + 1
+                                    onSmsReportsChange?.(reverted, restoredOpen)
+                                    return restoredOpen
+                                  })
+                                  return reverted
+                                })
                                 setSmsInboxMsg(
                                   `Update reverted: ${err instanceof Error ? err.message : String(err)}`,
                                 )
@@ -2063,12 +2115,17 @@ export function AdminPanel({
                   type="button"
                   disabled={smsLoadingMore}
                   onClick={() => {
+                    smsAbortRef.current?.abort()
+                    const ctrl = new AbortController()
+                    smsAbortRef.current = ctrl
+                    const reqCity = base.city.id
                     setSmsLoadingMore(true)
-                    fetchCityReports(base.city.id, adminToken, undefined, {
+                    fetchCityReports(reqCity, adminToken, ctrl.signal, {
                       limit: 30,
                       offset: smsReports.length,
                     })
                       .then((res) => {
+                        if (ctrl.signal.aborted || activeCityIdRef.current !== reqCity) return
                         const seen = new Set(smsReports.map((r) => r.id))
                         const merged = [...smsReports, ...res.reports.filter((r) => !seen.has(r.id))]
                         updateSmsReports(merged, res.open_count)
@@ -2076,9 +2133,12 @@ export function AdminPanel({
                         setSmsTotalCount(res.total_count ?? merged.length)
                       })
                       .catch((err: unknown) => {
+                        if (ctrl.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return
                         setSmsInboxMsg(err instanceof Error ? err.message : String(err))
                       })
-                      .finally(() => setSmsLoadingMore(false))
+                      .finally(() => {
+                        if (!ctrl.signal.aborted) setSmsLoadingMore(false)
+                      })
                   }}
                   className="w-full rounded-md border border-line bg-paper py-1.5 text-[11px] font-bold text-ink hover:bg-mint disabled:opacity-60 cursor-pointer"
                 >

@@ -353,7 +353,7 @@ function makeTransitMetroStations(
   transit: TransitResponse | null | undefined,
   blockedStationIds: string[],
 ) {
-  const blockedSet = new Set(blockedStationIds)
+  const blockedSet = new Set(blockedStationIds.map((id) => id.trim().toLowerCase()))
   return {
     type: 'FeatureCollection' as const,
     features: (transit?.metro_stations ?? [])
@@ -364,7 +364,11 @@ function makeTransitMetroStations(
           id: s.id,
           name: s.name,
           underground: s.underground ? 1 : 0,
-          blocked: blockedSet.has(s.id) ? 1 : 0,
+          blocked:
+            blockedSet.has(s.id.trim().toLowerCase()) ||
+            blockedSet.has(s.name.trim().toLowerCase())
+              ? 1
+              : 0,
         },
         geometry: {
           type: 'Point' as const,
@@ -773,6 +777,7 @@ export function MapView({
   markBlockModeRef.current = markBlockMode
   const mapTapTargetRef = useRef(mapTapTarget)
   mapTapTargetRef.current = mapTapTarget
+  const lastFittedKeyRef = useRef<string>('')
   const localBlockedRef = useRef(localBlockedIds)
   localBlockedRef.current = localBlockedIds
   const blockedStationsRef = useRef(blockedStationIds)
@@ -1253,7 +1258,7 @@ export function MapView({
       })
       const hideOfflineRouteInit =
         cur.mode === 'citizen' &&
-        (Boolean(cur.customRoute) || Boolean(cur.customFrom && cur.customTo))
+        (Boolean(cur.customRoute) || Boolean(cur.customFrom) || Boolean(cur.customTo))
       const showOfflineCitizenInit = cur.mode === 'citizen' && !hideOfflineRouteInit
       map.addSource('citizen-route', {
         type: 'geojson',
@@ -2246,7 +2251,7 @@ export function MapView({
     const clSrc = map.getSource('citizen-route-legs') as maplibregl.GeoJSONSource | undefined
     const ctSrc = map.getSource('citizen-transfers') as maplibregl.GeoJSONSource | undefined
     const cmSrc = map.getSource('citizen-markers') as maplibregl.GeoJSONSource | undefined
-    const customActive = Boolean(customRoute) || Boolean(customFrom && customTo)
+    const customActive = Boolean(customRoute) || Boolean(customFrom) || Boolean(customTo)
     const showOffline = mode === 'citizen' && !customActive
     const activeRoute = showOffline ? citizenRoute : null
     crSrc?.setData(makeCitizenRouteLines(activeRoute))
@@ -2280,15 +2285,21 @@ export function MapView({
     if (!map) return
     if (mode === 'citizen' && mapTapTarget !== null) {
       map.getCanvas().style.cursor = 'crosshair'
-    } else if (map.getCanvas().style.cursor === 'crosshair' && mode !== 'citizen') {
+    } else if (map.getCanvas().style.cursor === 'crosshair') {
       map.getCanvas().style.cursor = ''
     }
   }, [mode, mapTapTarget])
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !styleReadyRef.current || mode !== 'citizen' || !customRoute) return
-    if (customRoute.status === 'confirm_red_zone') return
+    if (!map || !styleReadyRef.current || mode !== 'citizen') return
+    if (!customRoute || customRoute.status === 'confirm_red_zone') {
+      lastFittedKeyRef.current = ''
+      return
+    }
+    const fitKey = `${customFrom?.lon ?? ''},${customFrom?.lat ?? ''}->${customTo?.lon ?? ''},${customTo?.lat ?? ''}:${customRoute.status}:${customRoute.path?.length ?? 0}`
+    if (lastFittedKeyRef.current === fitKey) return
+    lastFittedKeyRef.current = fitKey
     const pts: [number, number][] = []
     if (customFrom && hasValidCoords(customFrom.lon, customFrom.lat)) {
       pts.push([customFrom.lon, customFrom.lat])

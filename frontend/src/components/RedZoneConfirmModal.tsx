@@ -56,7 +56,8 @@ export function RedZoneConfirmModal({
               </div>
               {context.ward && (
                 <div className="text-[11.5px] font-bold text-signal">
-                  Ward: {context.ward}
+                  {context.trigger === 'path_enters_red_zone' ? 'Route enters ward: ' : 'Ward: '}
+                  {context.ward}
                   {context.hex_id ? ` · Zone ${context.hex_id}` : ''}
                 </div>
               )}

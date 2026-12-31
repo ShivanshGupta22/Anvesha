@@ -290,7 +290,8 @@ function computeEdgeWeight(walkS, transitS, flags, opts) {
   const vehicleS = o.vehicleS === undefined ? -1 : Number(o.vehicleS);
   const allowVehicle = Boolean(o.allowVehicle);
 
-  if (stageM > 0) {
+  const isOverrideOpen = Boolean(o.overrideOpen);
+  if (stageM > 0 && !isOverrideOpen) {
     if ((flags & FLAG_UNDERPASS) !== 0 && stageM >= 0.25) return -1;
     if ((flags & FLAG_DRY_FLYOVER) === 0 && !Number.isNaN(handM) && handM <= stageM) return -1;
   }
@@ -353,17 +354,36 @@ function computeEdgeWeight(walkS, transitS, flags, opts) {
   return w;
 }
 
-function nearestNodeInArrays(xs, ys, lon, lat) {
+function nodeHasModeEdge(graph, u, travelMode) {
+  if (!graph || !graph.head) return true;
+  for (let e = graph.head[u]; e !== -1; e = graph.next[e]) {
+    if (travelMode === 'vehicle') {
+      if (graph.layer[e] === 1 && graph.vehS[e] >= 0) return true;
+    } else if (graph.walkS[e] >= 0 || graph.trS[e] >= 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function nearestNodeInArrays(xs, ys, lon, lat, graph, travelMode) {
   const cosLat = Math.cos((lat * Math.PI) / 180);
   let best = -1;
   let bestD = Infinity;
+  let fallback = -1;
+  let fallbackD = Infinity;
+  const checkMode = Boolean(graph && graph.head && (travelMode === 'vehicle' || travelMode === 'walk_transit'));
   for (let i = 0; i < xs.length; i++) {
     const dx = (xs[i] - lon) * cosLat;
     const dy = ys[i] - lat;
     const d = dx * dx + dy * dy;
-    if (d < bestD) { bestD = d; best = i; }
+    if (d < fallbackD) { fallbackD = d; fallback = i; }
+    if (d < bestD && (!checkMode || nodeHasModeEdge(graph, i, travelMode))) {
+      bestD = d;
+      best = i;
+    }
   }
-  return best;
+  return best >= 0 ? best : fallback;
 }
 
 function buildGraphFromParsed({ cityId, manifest, nodes, facilities, edgeChunks, mapChunks, busSegMap, routeMeta }) {
@@ -385,6 +405,7 @@ function buildGraphFromParsed({ cityId, manifest, nodes, facilities, edgeChunks,
   const handM = new Float32Array(totalEdges).fill(NaN);
   const slopePct = new Float32Array(totalEdges).fill(NaN);
   const routePatternId = new Int32Array(totalEdges).fill(-1);
+  const srcEdgeId = new Int32Array(totalEdges).fill(-1);
   const wayId = new Float64Array(totalEdges);
 
   const si = parseSchemaIndices(manifest.edge_schema);
@@ -411,6 +432,7 @@ function buildGraphFromParsed({ cityId, manifest, nodes, facilities, edgeChunks,
       if (!Number.isNaN(pe.slope_pct)) hasSlope = true;
       if (pe.vehicle_s >= 0) hasVehicle = true;
       if ((flags[idx] & FLAG_MAIN_ROAD) !== 0) hasMainRoad = true;
+      srcEdgeId[idx] = ids[i] && Number.isFinite(Number(ids[i][0])) ? Number(ids[i][0]) : -1;
       wayId[idx] = ids[i] ? Number(ids[i][1]) : 0;
       next[idx] = head[pe.u];
       head[pe.u] = idx;
@@ -441,6 +463,7 @@ function buildGraphFromParsed({ cityId, manifest, nodes, facilities, edgeChunks,
     handM,
     slopePct,
     routePatternId,
+    srcEdgeId,
     wayId,
     busSegMap: busSegMap || null,
     routeMeta: routeMeta || null,
@@ -585,7 +608,7 @@ function routeGraph(graph, opts) {
 
   const start = Number.isInteger(o.startNode)
     ? o.startNode
-    : nearestNodeInArrays(graph.nodes.lon, graph.nodes.lat, originLon, originLat);
+    : nearestNodeInArrays(graph.nodes.lon, graph.nodes.lat, originLon, originLat, graph, travelMode);
   if (start < 0 || start >= graph.nodes.n) throw new Error('Could not snap origin to offline graph');
 
   const closedWays = new Set();
@@ -593,9 +616,33 @@ function routeGraph(graph, opts) {
     const n = Number(w);
     if (Number.isFinite(n) && n > 0) closedWays.add(n);
   }
+  const localClosedWays = new Set();
   for (const w of (o.localClosedWayIds || [])) {
     const n = Number(w);
-    if (Number.isFinite(n) && n > 0) closedWays.add(n);
+    if (Number.isFinite(n) && n > 0) {
+      closedWays.add(n);
+      localClosedWays.add(n);
+    }
+  }
+  const overrideOpenWays = new Set();
+  for (const w of (o.overrideOpenWayIds || [])) {
+    const n = Number(w);
+    if (Number.isFinite(n) && n > 0 && !localClosedWays.has(n)) overrideOpenWays.add(n);
+  }
+  const overrideOpenEdges = new Set();
+  for (const eid of (o.overrideOpenEdgeIds || [])) {
+    const n = Number(eid);
+    if (Number.isFinite(n) && n >= 0) overrideOpenEdges.add(Math.trunc(n));
+  }
+  const closedEdgeIds = new Set();
+  for (const eid of (o.closedEdgeIds || [])) {
+    const n = Number(eid);
+    if (Number.isFinite(n) && n >= 0) closedEdgeIds.add(Math.trunc(n));
+  }
+  const blockedPatterns = new Set();
+  for (const pid of (o.blockedRoutePatternIds || [])) {
+    const n = Number(String(pid).replace(/^pattern:/i, ''));
+    if (Number.isFinite(n) && n >= 0) blockedPatterns.add(Math.trunc(n));
   }
   const localDarkWays = new Set();
   for (const w of (o.localDarkWayIds || [])) {
@@ -646,7 +693,9 @@ function routeGraph(graph, opts) {
   if (travelMode !== 'vehicle' && stageM > 0 && graph.busSegMap) {
     for (let i = 0; i < graph.edgeCount; i++) {
       const wid = graph.wayId[i];
+      const srcEid = graph.srcEdgeId ? graph.srcEdgeId[i] : -1;
       if (wid <= 0 || effClosedWays.has(wid)) continue;
+      if (overrideOpenWays.has(wid) || (srcEid >= 0 && overrideOpenEdges.has(srcEid))) continue;
       const fl = graph.flags[i];
       if ((fl & FLAG_UNDERPASS) !== 0 && stageM >= 0.25) effClosedWays.add(wid);
       else if ((fl & FLAG_DRY_FLYOVER) === 0 && !Number.isNaN(graph.handM[i]) && graph.handM[i] <= stageM) effClosedWays.add(wid);
@@ -674,13 +723,20 @@ function routeGraph(graph, opts) {
 
     for (let e = graph.head[u]; e !== -1; e = graph.next[e]) {
       const wid = graph.wayId[e];
+      const srcEid = graph.srcEdgeId ? graph.srcEdgeId[e] : -1;
       if (wid > 0 && closedWays.has(wid)) continue;
+      if (srcEid >= 0 && closedEdgeIds.has(srcEid)) continue;
       if (busBlocked && busBlocked[e]) continue;
       const eRpid = graph.routePatternId ? graph.routePatternId[e] : -1;
+      if (eRpid >= 0 && blockedPatterns.has(eRpid)) continue;
+      const isOverrideOpen =
+        (wid > 0 && overrideOpenWays.has(wid)) ||
+        (srcEid >= 0 && overrideOpenEdges.has(srcEid));
       const eCrowding = crowdingByPattern && eRpid >= 0 ? normalizeCrowdingLevel(crowdingByPattern[String(eRpid)]) : null;
       const w = computeEdgeWeight(graph.walkS[e], graph.trS[e], graph.flags[e], {
         travelMode,
         stageM,
+        overrideOpen: isOverrideOpen,
         wellLitSafe,
         stepFree,
         maxSlopePct,
@@ -756,11 +812,16 @@ function routeGraph(graph, opts) {
       if ((graph.flags[e] & FLAG_STEPS) !== 0) stepsOnPath++;
     }
     const eWid = graph.wayId[e];
+    const eSrcEid = graph.srcEdgeId ? graph.srcEdgeId[e] : -1;
+    const eOverrideOpen =
+      (eWid > 0 && overrideOpenWays.has(eWid)) ||
+      (eSrcEid >= 0 && overrideOpenEdges.has(eSrcEid));
     const eRpid = graph.routePatternId ? graph.routePatternId[e] : -1;
     const eCrowding = crowdingByPattern && eRpid >= 0 ? normalizeCrowdingLevel(crowdingByPattern[String(eRpid)]) : null;
     edgeWeights[i] = computeEdgeWeight(graph.walkS[e], graph.trS[e], graph.flags[e], {
       travelMode,
       stageM,
+      overrideOpen: eOverrideOpen,
       wellLitSafe,
       stepFree,
       maxSlopePct,

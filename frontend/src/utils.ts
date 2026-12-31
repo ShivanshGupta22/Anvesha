@@ -117,16 +117,44 @@ export function extractWayIds(ids?: string[]): number[] {
   return out
 }
 
+export function extractEdgeIds(ids?: string[]): number[] {
+  const out: number[] = []
+  for (const id of ids || []) {
+    const str = String(id)
+    if (str.startsWith('edge:')) {
+      const n = Number(str.slice(5))
+      if (Number.isFinite(n) && n >= 0) out.push(Math.trunc(n))
+    }
+  }
+  return out
+}
+
+export function extractPatternIds(ids?: string[]): number[] {
+  const out: number[] = []
+  for (const id of ids || []) {
+    const str = String(id).replace(/^pattern:/i, '').trim()
+    if (!str) continue
+    const n = Number(str)
+    if (Number.isFinite(n) && n >= 0) out.push(Math.trunc(n))
+  }
+  return out
+}
+
 /** Ray-casting point-in-polygon test for [lon, lat] inside a closed GeoJSON ring. */
 export function isPointInPolygon(point: [number, number], ring: [number, number][]): boolean {
-  if (!Array.isArray(ring) || ring.length < 3) return false
+  if (!Array.isArray(point) || point.length < 2 || !Array.isArray(ring) || ring.length < 3) return false
   const [x, y] = point
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false
   let inside = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const xi = ring[i][0]
-    const yi = ring[i][1]
-    const xj = ring[j][0]
-    const yj = ring[j][1]
+    const pi = ring[i]
+    const pj = ring[j]
+    if (!Array.isArray(pi) || !Array.isArray(pj) || pi.length < 2 || pj.length < 2) continue
+    const xi = pi[0]
+    const yi = pi[1]
+    const xj = pj[0]
+    const yj = pj[1]
+    if (!Number.isFinite(xi) || !Number.isFinite(yi) || !Number.isFinite(xj) || !Number.isFinite(yj)) continue
     const intersects = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-12) + xi
     if (intersects) inside = !inside
   }

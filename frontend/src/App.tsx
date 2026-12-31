@@ -10,6 +10,7 @@ import {
   publishClosures,
   recoverCity,
   requestCitizenPointRoute,
+  resetApiCircuitBreaker,
   submitCitizenHelpRequest,
   updateAssumptions,
 } from './api'
@@ -28,6 +29,7 @@ import { CivicModal } from './components/CivicModal'
 import { FooterBar } from './components/FooterBar'
 import { MapView } from './components/MapView'
 import { RedZoneConfirmModal } from './components/RedZoneConfirmModal'
+import { StartupLoadingScreen } from './components/StartupLoadingScreen'
 import { CivicIcon } from './components/RiderIcons'
 import type { SelectedPlace } from './components/RouteSearchCard'
 import { type Language, tr } from './i18n'
@@ -53,6 +55,8 @@ import type {
 } from './types'
 import {
   cleanScheduleLabel,
+  extractEdgeIds,
+  extractPatternIds,
   extractWayIds,
   fmtPctFrac,
   fmtPctShare,
@@ -85,10 +89,21 @@ function readSavedAutoSync(): boolean {
   try {
     const raw = window.localStorage.getItem('anvexa_auto_sync')
     if (raw === '0' || raw === 'false') return false
+    if (raw === '1' || raw === 'true') return true
+    const host = window.location.hostname
+    const hasToken = Boolean(window.sessionStorage.getItem('anvexa_admin_token')?.trim())
+    return hasToken || host === 'localhost' || host === '127.0.0.1'
   } catch {
-    // ignore storage errors
+    return false
   }
-  return true
+}
+
+function readSavedAdminToken(): string {
+  try {
+    return window.sessionStorage.getItem('anvexa_admin_token') ?? ''
+  } catch {
+    return ''
+  }
 }
 
 function buildScenarioSignature(opts: {
@@ -273,19 +288,40 @@ export default function App() {
   const [smsHelpKind, setSmsHelpKind] = useState<SmsHelpKind>('ASSIST')
   const [smsHelpNote, setSmsHelpNote] = useState('')
   const [smsReports, setSmsReports] = useState<CitizenReportItem[]>([])
+  const [adminToken, setAdminToken] = useState<string>(readSavedAdminToken)
+  const [retrySeq, setRetrySeq] = useState(0)
 
   const abortRef = useRef<AbortController | null>(null)
+  const refreshAbortRef = useRef<AbortController | null>(null)
+  const refreshInFlightRef = useRef(false)
   const customRouteAbortRef = useRef<AbortController | null>(null)
   const confirmedDestKeyRef = useRef<string | null>(null)
   const mainRef = useRef<HTMLElement | null>(null)
   const routeSeqRef = useRef(0)
+  const conditionSeqRef = useRef(0)
+  const gpsSeqRef = useRef(0)
+  const flushingHelpRef = useRef(false)
   const toastTimerRef = useRef<number | null>(null)
   const lastAdminTokenRef = useRef<string>('')
+  const lastAdvisoryNoteRef = useRef<string>('')
+  const lastRoutedPubAtRef = useRef<string | null>(null)
+  const activeCityIdRef = useRef<string>('')
+  activeCityIdRef.current = cityId
   const syncChannelRef = useRef<BroadcastChannel | null>(null)
   const autoSyncBusyRef = useRef(false)
   const workerRef = useRef<Worker | null>(null)
   const workerSeqRef = useRef(0)
   const workerCallbacksRef = useRef<Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>>(new Map())
+
+  const handleAdminTokenChange = useCallback((val: string) => {
+    setAdminToken(val)
+    try {
+      if (val) window.sessionStorage.setItem('anvexa_admin_token', val)
+      else window.sessionStorage.removeItem('anvexa_admin_token')
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
 
   const handleFocusTarget = useCallback((lon: number, lat: number, zoom = 14.5) => {
     if (!hasValidCoords(lon, lat)) return
@@ -407,6 +443,13 @@ export default function App() {
       if (!ready || seq !== routeSeqRef.current) return
 
       const publishedWays = extractWayIds(closures?.closed_bridge_ids)
+      const overrideOpenWays = extractWayIds(closures?.override_open_bridge_ids)
+      const overrideOpenEdges = extractEdgeIds(closures?.override_open_bridge_ids)
+      const closedEdgeIds = [
+        ...extractEdgeIds(closures?.closed_bridge_ids),
+        ...extractEdgeIds(closures?.closed_edge_ids),
+      ]
+      const blockedPatternIds = extractPatternIds(closures?.blocked_route_pattern_ids)
       const localWays = extractWayIds(opts?.localBlocks ?? localBlockedIds)
       const localCrowdedWays = extractWayIds(opts?.localCrowded ?? localCrowdedIds)
       const localDarkWays = extractWayIds(opts?.localDark ?? localDarkIds)
@@ -421,6 +464,10 @@ export default function App() {
         originLat: lat,
         facilityType: opts?.facType ?? citizenFacType,
         closedWayIds: publishedWays,
+        closedEdgeIds,
+        overrideOpenWayIds: overrideOpenWays,
+        overrideOpenEdgeIds: overrideOpenEdges,
+        blockedRoutePatternIds: blockedPatternIds,
         localClosedWayIds: localWays,
         localCrowdedWayIds: localCrowdedWays,
         localDarkWayIds: localDarkWays,
@@ -564,13 +611,25 @@ export default function App() {
   }, [])
 
   const refreshCitizen = useCallback(async (id: string, silent = false) => {
+    if (!id) return
+    if (silent && refreshInFlightRef.current) return
+    refreshAbortRef.current?.abort()
+    const ctrl = new AbortController()
+    refreshAbortRef.current = ctrl
+    refreshInFlightRef.current = true
     try {
-      const data = await fetchCitizenClosures(id)
+      const data = await fetchCitizenClosures(id, ctrl.signal)
+      if (ctrl.signal.aborted || activeCityIdRef.current !== id) return
       setClosures(data)
-      setLastSyncedAt(fmtClockLocal(data.published_at) ?? fmtClockLocal(new Date().toISOString()))
+      setLastSyncedAt(data.published_at ? fmtClockLocal(data.published_at) : null)
     } catch (err: unknown) {
+      if (ctrl.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return
       if (!silent) {
         showToast(`Refresh failed: ${err instanceof Error ? err.message : String(err)}`, 'error')
+      }
+    } finally {
+      if (refreshAbortRef.current === ctrl) {
+        refreshInFlightRef.current = false
       }
     }
   }, [showToast])
@@ -589,6 +648,15 @@ export default function App() {
     setTransitData(null)
     setSmsReports([])
     setLocalBlockedIds(loadLocalBlocks(cityId))
+    setLocalCrowdedIds([])
+    setLocalDarkIds([])
+    setClosures(null)
+    setLastSyncedAt(null)
+    lastPublishedRef.current = null
+    lastRoutedPubAtRef.current = null
+    lastRedZoneRef.current = null
+    refreshAbortRef.current?.abort()
+    refreshInFlightRef.current = false
     setPendingHelpQueue(loadPendingHelp(cityId))
     setCitizenCondition('safe')
     setConditionStatus({ state: 'idle', msg: '' })
@@ -619,15 +687,15 @@ export default function App() {
 
     Promise.all([
       fetchCityBase(cityId, ctrl.signal),
-      fetchCriticality(cityId, liveMode, ctrl.signal),
-      fetchCitizenClosures(cityId, ctrl.signal),
+      fetchCitizenClosures(cityId, ctrl.signal).catch(() => null),
     ])
-      .then(([b, crit, cl]) => {
+      .then(([b, cl]) => {
         if (ctrl.signal.aborted) return
         setBase(b)
-        setCriticality(crit)
-        setClosures(cl)
-        setLastSyncedAt(fmtClockLocal(cl.published_at))
+        if (cl) {
+          setClosures(cl)
+          setLastSyncedAt(cl.published_at ? fmtClockLocal(cl.published_at) : null)
+        }
       })
       .catch((err: unknown) => {
         if (ctrl.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return
@@ -647,7 +715,7 @@ export default function App() {
     }
     // Only reset when cityId changes; liveMode refreshes criticality separately
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cityId])
+  }, [cityId, retrySeq])
 
   useEffect(() => {
     if (!cityId || mode !== 'admin') return
@@ -679,7 +747,7 @@ export default function App() {
     return () => {
       ctrl.abort()
     }
-  }, [cityId, mode])
+  }, [cityId, mode, isOnline, retrySeq])
 
   // Track desktop breakpoint so CSS grid splitter only applies on lg+
   useEffect(() => {
@@ -725,36 +793,46 @@ export default function App() {
     }
   }, [dockRight, isResizing])
 
-  // Flush queued offline citizen condition requests when back online
+  // Flush queued offline citizen condition requests when back online (mutex + ID-based removal)
   const flushPendingHelp = useCallback(async (cid: string) => {
-    const queue = loadPendingHelp(cid)
-    if (queue.length === 0) return
-    const remaining: PendingHelpItem[] = []
-    let sentCount = 0
-    for (const item of queue) {
-      try {
-        await submitCitizenHelpRequest(cid, {
-          lat: item.lat,
-          lon: item.lon,
-          profile: item.profile,
-          kind: item.kind,
-          note: item.note,
-          device_id: item.device_id,
-        })
-        sentCount += 1
-      } catch {
-        remaining.push(item)
+    if (flushingHelpRef.current) return
+    const snapshot = loadPendingHelp(cid)
+    if (snapshot.length === 0) return
+    flushingHelpRef.current = true
+    const sentIds = new Set<string>()
+    try {
+      for (const item of snapshot) {
+        try {
+          await submitCitizenHelpRequest(cid, {
+            lat: item.lat,
+            lon: item.lon,
+            profile: item.profile,
+            kind: item.kind,
+            note: item.note,
+            device_id: item.device_id,
+          })
+          sentIds.add(item.id)
+        } catch {
+          // keep failed item queued
+        }
       }
-    }
-    savePendingHelp(cid, remaining)
-    setPendingHelpQueue(remaining)
-    if (sentCount > 0) {
-      const msg =
-        remaining.length === 0
-          ? `Synced ${sentCount} queued condition update${sentCount === 1 ? '' : 's'} to Admin.`
-          : `Synced ${sentCount}; ${remaining.length} still queued offline.`
-      setConditionStatus({ state: remaining.length === 0 ? 'sent' : 'queued', msg })
-      showToast(msg, remaining.length === 0 ? 'ok' : 'info')
+      const latest = loadPendingHelp(cid)
+      const remaining = latest.filter((it) => !sentIds.has(it.id))
+      savePendingHelp(cid, remaining)
+      if (activeCityIdRef.current === cid) {
+        setPendingHelpQueue(remaining)
+      }
+      const sentCount = sentIds.size
+      if (sentCount > 0 && activeCityIdRef.current === cid) {
+        const msg =
+          remaining.length === 0
+            ? `Synced ${sentCount} queued condition update${sentCount === 1 ? '' : 's'} to Admin.`
+            : `Synced ${sentCount}; ${remaining.length} still queued offline.`
+        setConditionStatus({ state: remaining.length === 0 ? 'sent' : 'queued', msg })
+        showToast(msg, remaining.length === 0 ? 'ok' : 'info')
+      }
+    } finally {
+      flushingHelpRef.current = false
     }
   }, [showToast])
 
@@ -853,6 +931,7 @@ export default function App() {
     liveMode,
     shuttleK,
     base?.assumptions_hash,
+    retrySeq,
   ])
 
   // Persist auto-sync toggle
@@ -932,20 +1011,25 @@ export default function App() {
     if (!pubKey) return
     if (lastPublishedRef.current === null) {
       lastPublishedRef.current = pubKey
+      lastRoutedPubAtRef.current = pubKey
       return
     }
-    if (lastPublishedRef.current === pubKey) return
+    const pubChanged = lastPublishedRef.current !== pubKey
     lastPublishedRef.current = pubKey
     setLastSyncedAt(fmtClockLocal(pubKey))
-    if (mode === 'citizen') {
+    if (mode === 'citizen' && (pubChanged || lastRoutedPubAtRef.current !== pubKey)) {
+      lastRoutedPubAtRef.current = pubKey
       const closedCnt = closures?.closed_bridge_ids?.length ?? 0
-      if (citizenOrigin) {
+      const customActive = Boolean(customFrom && customTo)
+      if (citizenOrigin && !customActive) {
         void runCitizenRoute(citizenOrigin[0], citizenOrigin[1], citizenOriginSource)
-        showToast(
-          `RED ALERT from Admin · ${closedCnt} closed · route updated.`,
-          closedCnt > 0 ? 'error' : 'ok',
-        )
-      } else {
+        if (pubChanged) {
+          showToast(
+            `RED ALERT from Admin · ${closedCnt} closed · route updated.`,
+            closedCnt > 0 ? 'error' : 'ok',
+          )
+        }
+      } else if (pubChanged) {
         showToast(
           closedCnt > 0
             ? `RED ALERT from Admin · ${closedCnt} crossing(s) closed.`
@@ -954,7 +1038,7 @@ export default function App() {
         )
       }
     }
-  }, [citizenOrigin, citizenOriginSource, closures?.closed_bridge_ids?.length, closures?.published_at, mode, runCitizenRoute, showToast])
+  }, [citizenOrigin, citizenOriginSource, closures?.closed_bridge_ids?.length, closures?.published_at, customFrom, customTo, mode, runCitizenRoute, showToast])
 
   const handleSelectPreset = useCallback((preset: PresetIndexItem) => {
     setActivePresetId(preset.id)
@@ -975,7 +1059,10 @@ export default function App() {
     if (mode !== 'admin') return
     setActivePresetId(null)
     setPendingBridgeId(bridgeId)
-    const isCurrentlyClosed = (evaluation?.blocked_bridge_ids ?? blockedBridgeIds).includes(bridgeId)
+    const evalClosed = evaluation?.blocked_bridge_ids ?? []
+    const isCurrentlyClosed =
+      blockedBridgeIds.includes(bridgeId) ||
+      (evalClosed.includes(bridgeId) && !overrideOpenBridgeIds.includes(bridgeId))
     if (isCurrentlyClosed) {
       if (blockedBridgeIds.includes(bridgeId)) {
         setBlockedBridgeIds((prev) => prev.filter((id) => id !== bridgeId))
@@ -994,6 +1081,7 @@ export default function App() {
   const handleSelectCondition = useCallback(
     async (kind: CitizenConditionKind) => {
       if (!base || !cityId) return
+      const seq = ++conditionSeqRef.current
       setCitizenCondition(kind)
       const label =
         kind === 'emergency' ? 'Emergency' : kind === 'transport' ? 'Need Transport' : 'OK'
@@ -1007,17 +1095,19 @@ export default function App() {
 
       let coords: [number, number] | null = citizenOrigin
       let locTag = citizenOriginSource === 'gps' ? 'GPS' : 'map pin'
-      if (!coords && typeof navigator !== 'undefined' && navigator.geolocation) {
-        coords = await new Promise<[number, number] | null>((resolve) => {
+      if (citizenOriginSource !== 'gps' && typeof navigator !== 'undefined' && navigator.geolocation) {
+        const gpsCoords = await new Promise<[number, number] | null>((resolve) => {
           navigator.geolocation.getCurrentPosition(
             (pos) => resolve([pos.coords.longitude, pos.coords.latitude]),
             () => resolve(null),
             { enableHighAccuracy: true, timeout: 4000, maximumAge: 30000 },
           )
         })
-        if (coords) {
+        if (seq !== conditionSeqRef.current) return
+        if (gpsCoords) {
+          coords = gpsCoords
           locTag = 'GPS'
-          setCitizenOrigin(coords)
+          setCitizenOrigin(gpsCoords)
           setCitizenOriginSource('gps')
         }
       }
@@ -1035,22 +1125,7 @@ export default function App() {
             : 'Marked OK / safe'
       const deviceId = getOrCreateDeviceId()
 
-      try {
-        await submitCitizenHelpRequest(cityId, {
-          lat,
-          lon,
-          profile: activeProfile,
-          kind,
-          note,
-          device_id: deviceId,
-        })
-        const okMsg =
-          kind === 'safe'
-            ? `OK sent to Admin (${lat.toFixed(4)}, ${lon.toFixed(4)} · ${locTag}).`
-            : `${label} sent to Admin (${lat.toFixed(4)}, ${lon.toFixed(4)} · ${locTag}).`
-        setConditionStatus({ state: 'sent', msg: okMsg })
-        showToast(okMsg, 'ok')
-      } catch {
+      const enqueueOffline = () => {
         const item: PendingHelpItem = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           lat,
@@ -1063,13 +1138,39 @@ export default function App() {
         }
         const nextQueue = [...loadPendingHelp(cityId), item].slice(-20)
         savePendingHelp(cityId, nextQueue)
+        if (seq !== conditionSeqRef.current) return
         setPendingHelpQueue(nextQueue)
         const qMsg = `Saved offline (${lat.toFixed(4)}, ${lon.toFixed(4)}) — will sync when online, or tap Send via SMS.`
         setConditionStatus({ state: 'queued', msg: qMsg })
         showToast(qMsg, 'info')
       }
+
+      if (!isOnline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+        enqueueOffline()
+        return
+      }
+
+      try {
+        await submitCitizenHelpRequest(cityId, {
+          lat,
+          lon,
+          profile: activeProfile,
+          kind,
+          note,
+          device_id: deviceId,
+        })
+        if (seq !== conditionSeqRef.current) return
+        const okMsg =
+          kind === 'safe'
+            ? `OK sent to Admin (${lat.toFixed(4)}, ${lon.toFixed(4)} · ${locTag}).`
+            : `${label} sent to Admin (${lat.toFixed(4)}, ${lon.toFixed(4)} · ${locTag}).`
+        setConditionStatus({ state: 'sent', msg: okMsg })
+        showToast(okMsg, 'ok')
+      } catch {
+        enqueueOffline()
+      }
     },
-    [activeProfile, base, citizenOrigin, citizenOriginSource, cityId, showToast],
+    [activeProfile, base, citizenOrigin, citizenOriginSource, cityId, isOnline, showToast],
   )
 
   const handleToggleStation = (stationId: string) => {
@@ -1249,6 +1350,16 @@ export default function App() {
         } else {
           setPendingRedZoneConfirm(null)
           setCustomRoute(res)
+          setCustomFrom((prev) =>
+            prev && prev.in_red_zone !== res.origin_in_red_zone
+              ? { ...prev, in_red_zone: res.origin_in_red_zone }
+              : prev,
+          )
+          setCustomTo((prev) =>
+            prev && prev.in_red_zone !== res.dest_in_red_zone
+              ? { ...prev, in_red_zone: res.dest_in_red_zone }
+              : prev,
+          )
         }
       } catch (err: unknown) {
         if (ctrl.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
@@ -1281,6 +1392,37 @@ export default function App() {
     confirmedDestKeyRef.current = confirmedDestKey
   }, [confirmedDestKey])
 
+  // Invalidate prior red-zone confirmation when routing context or published closures change
+  const lastConfirmCtxRef = useRef<string>('')
+  useEffect(() => {
+    const ctxKey = JSON.stringify([
+      closures?.published_at ?? '',
+      customFrom ? `${customFrom.lat.toFixed(4)},${customFrom.lon.toFixed(4)}` : '',
+      activeProfile,
+      travelMode,
+      [...localBlockedIds].sort().join(','),
+    ])
+    if (lastConfirmCtxRef.current && lastConfirmCtxRef.current !== ctxKey) {
+      setConfirmedDestKey(null)
+      confirmedDestKeyRef.current = null
+      setPendingRedZoneConfirm(null)
+    }
+    lastConfirmCtxRef.current = ctxKey
+  }, [closures?.published_at, customFrom, activeProfile, travelMode, localBlockedIds])
+
+  // Clear stale custom route immediately when endpoints change
+  const lastCustomPairRef = useRef<string>('')
+  useEffect(() => {
+    const pairKey =
+      customFrom && customTo
+        ? `${customFrom.lat.toFixed(5)},${customFrom.lon.toFixed(5)}->${customTo.lat.toFixed(5)},${customTo.lon.toFixed(5)}`
+        : ''
+    if (lastCustomPairRef.current && lastCustomPairRef.current !== pairKey) {
+      setCustomRoute(null)
+    }
+    lastCustomPairRef.current = pairKey
+  }, [customFrom, customTo])
+
   // Automatically evaluate/re-evaluate custom From->To route on inputs, flags, mode, profile, or published closures
   useEffect(() => {
     if (mode !== 'citizen' || !cityId || !customFrom || !customTo) {
@@ -1295,6 +1437,7 @@ export default function App() {
     if (!isOnline) {
       customRouteAbortRef.current?.abort()
       customRouteAbortRef.current = null
+      setCustomRoute(null)
       setCustomRouteBusy(false)
       return
     }
@@ -1315,6 +1458,7 @@ export default function App() {
   ])
 
   const handleSelectCustomFrom = useCallback((place: SelectedPlace | null) => {
+    setMapTapTarget(null)
     setCustomFrom(place)
     if (!place) {
       customRouteAbortRef.current?.abort()
@@ -1325,6 +1469,7 @@ export default function App() {
   }, [])
 
   const handleSelectCustomTo = useCallback((place: SelectedPlace | null) => {
+    setMapTapTarget(null)
     setCustomTo(place)
     setConfirmedDestKey(null)
     confirmedDestKeyRef.current = null
@@ -1337,6 +1482,7 @@ export default function App() {
   }, [])
 
   const handleSwapCustom = useCallback(() => {
+    setMapTapTarget(null)
     const prevFrom = customFrom
     const prevTo = customTo
     setCustomFrom(prevTo)
@@ -1351,9 +1497,12 @@ export default function App() {
       showToast(tr(lang, 'gpsUnavailable'), 'error')
       return
     }
+    setMapTapTarget(null)
+    const reqId = ++gpsSeqRef.current
     setGpsBusy(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (reqId !== gpsSeqRef.current) return
         setGpsBusy(false)
         const { longitude: lon, latitude: lat, accuracy } = pos.coords
         setCustomFrom({
@@ -1362,12 +1511,11 @@ export default function App() {
           lon,
           source: 'gps',
         })
-        setCitizenOrigin([lon, lat])
-        setCitizenOriginSource('gps')
         handleFocusTarget(lon, lat, 14)
         showToast(`GPS locked (±${Math.round(accuracy || 0)} m).`, 'ok')
       },
       (err) => {
+        if (reqId !== gpsSeqRef.current) return
         setGpsBusy(false)
         if (err.code === 1) showToast(tr(lang, 'gpsDenied'), 'error')
         else if (err.code === 3) showToast(tr(lang, 'gpsTimeout'), 'error')
@@ -1399,9 +1547,12 @@ export default function App() {
       showToast(tr(lang, 'gpsUnavailable'), 'error')
       return
     }
+    handleClearCustom()
+    const reqId = ++gpsSeqRef.current
     setGpsBusy(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (reqId !== gpsSeqRef.current) return
         setGpsBusy(false)
         const { longitude: lon, latitude: lat, accuracy } = pos.coords
         handleFocusTarget(lon, lat, 14)
@@ -1409,6 +1560,7 @@ export default function App() {
         void runCitizenRoute(lon, lat, 'gps')
       },
       (err) => {
+        if (reqId !== gpsSeqRef.current) return
         setGpsBusy(false)
         if (err.code === 1) showToast(tr(lang, 'gpsDenied'), 'error')
         else if (err.code === 3) showToast(tr(lang, 'gpsTimeout'), 'error')
@@ -1418,9 +1570,14 @@ export default function App() {
     )
   }
 
-  const handleSaveAssumptions = async (patch: Record<string, unknown>, adminToken: string) => {
+  const handleSaveAssumptions = async (patch: Record<string, unknown>, tokenArg: string) => {
     if (!cityId) return
-    const res = await updateAssumptions(cityId, patch, adminToken)
+    const effectiveToken = tokenArg.trim() || adminToken.trim() || lastAdminTokenRef.current
+    const res = await updateAssumptions(cityId, patch, effectiveToken)
+    if (effectiveToken) {
+      lastAdminTokenRef.current = effectiveToken
+      handleAdminTokenChange(effectiveToken)
+    }
     setBase((prev) =>
       prev ? { ...prev, assumptions: res.assumptions, assumptions_hash: res.assumptions_hash } : prev,
     )
@@ -1428,11 +1585,14 @@ export default function App() {
   }
 
   const publishScenario = useCallback(
-    async (advisoryNote: string, adminToken: string, isAuto: boolean) => {
+    async (advisoryNote: string, tokenArg: string, isAuto: boolean) => {
       if (!cityId || !evaluation) return
-      const effectiveToken = adminToken || lastAdminTokenRef.current
-      if (adminToken && adminToken.trim()) {
-        lastAdminTokenRef.current = adminToken.trim()
+      const effectiveToken = tokenArg.trim() || adminToken.trim() || lastAdminTokenRef.current
+      const effectiveNote = isAuto
+        ? (lastAdvisoryNoteRef.current || closures?.advisory_note || '')
+        : advisoryNote
+      if (!isAuto) {
+        lastAdvisoryNoteRef.current = advisoryNote
       }
       if (isAuto) {
         if (autoSyncBusyRef.current) return
@@ -1456,12 +1616,16 @@ export default function App() {
             blocked_route_pattern_ids: evaluation.blocked_route_pattern_ids ?? blockedRoutePatternIds,
             preset_id: evaluation?.preset_id ?? activePresetId ?? undefined,
             approved_shuttles: recovery?.selected_shuttles ?? [],
-            advisory_note: advisoryNote,
+            advisory_note: effectiveNote,
             cut_off_hex_ids: cutOffHexIds,
             cut_off_wards: cutOffWards,
           },
           effectiveToken,
         )
+        if (effectiveToken) {
+          lastAdminTokenRef.current = effectiveToken
+          handleAdminTokenChange(effectiveToken)
+        }
         setAutoSyncError(null)
         setLastSyncedAt(fmtClockLocal(res.published_at))
         if (!isAuto) {
@@ -1487,7 +1651,7 @@ export default function App() {
           if (/401|503|token|auth/i.test(message)) {
             setAutoSyncError('Admin token needed to auto-sync — enter token in Publish drawer.')
           } else {
-            setAutoSyncError(`Auto-sync error: ${message}`)
+            setAutoSyncError(`Auto-sync paused: ${message}`)
           }
         } else {
           setPublishStatus({
@@ -1504,10 +1668,13 @@ export default function App() {
     },
     [
       activePresetId,
+      adminToken,
       blockedRoutePatternIds,
       blockedStationIds,
       cityId,
+      closures?.advisory_note,
       evaluation,
+      handleAdminTokenChange,
       overrideOpenBridgeIds,
       recovery?.selected_shuttles,
       refreshCitizen,
@@ -1552,24 +1719,26 @@ export default function App() {
     adminDraftSig && citizenPublishedSig && adminDraftSig === citizenPublishedSig,
   )
 
-  // Auto-sync every Admin change straight to Citizen view (debounced 250ms, paused on auth error)
+  // Auto-sync every Admin change straight to Citizen view (debounced 250ms, paused on error/missing eval)
   useEffect(() => {
-    if (mode !== 'admin' || !autoSync || !evaluation || !adminDraftSig || loading) return
+    if (mode !== 'admin' || !autoSync || !evaluation || !adminDraftSig || loading || error) return
     if (adminDraftSig === citizenPublishedSig) return
-    if (autoSyncError && /token/i.test(autoSyncError)) return
+    if (autoSyncError) return
     const timer = window.setTimeout(() => {
       void publishScenario('', '', true)
     }, 250)
     return () => window.clearTimeout(timer)
-  }, [adminDraftSig, autoSync, autoSyncError, citizenPublishedSig, evaluation, loading, mode, publishScenario])
+  }, [adminDraftSig, autoSync, autoSyncError, citizenPublishedSig, error, evaluation, loading, mode, publishScenario])
 
   const cutOffHexIds = closures?.cut_off_hex_ids ?? []
   const activeRedZone: { hexId: string; ward: string } | null = (() => {
-    if (!base || !citizenOrigin || cutOffHexIds.length === 0) return null
+    const checkCoords: [number, number] | null =
+      citizenOrigin ?? (customFrom ? [customFrom.lon, customFrom.lat] : null)
+    if (!base || !checkCoords || cutOffHexIds.length === 0) return null
     const cutSet = new Set(cutOffHexIds)
     for (const hx of base.hexes) {
       if (!cutSet.has(hx.hex_id)) continue
-      if (isPointInPolygon(citizenOrigin, hx.polygon)) {
+      if (isPointInPolygon(checkCoords, hx.polygon)) {
         return { hexId: hx.hex_id, ward: hx.ward || 'Flooded area' }
       }
     }
@@ -1805,8 +1974,20 @@ export default function App() {
       </header>
 
       {error && (
-        <div className="border-b border-hazard-line bg-hazard-soft px-4 py-1.5 text-[12px] font-semibold text-hazard shrink-0">
-          API notice: {error}
+        <div className="flex items-center justify-between gap-2 border-b border-hazard-line bg-hazard-soft px-4 py-1.5 text-[12px] font-semibold text-hazard shrink-0">
+          <span className="min-w-0 truncate">API notice: {error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              resetApiCircuitBreaker()
+              setError(null)
+              setAutoSyncError(null)
+              setRetrySeq((n) => n + 1)
+            }}
+            className="shrink-0 rounded border border-hazard-line bg-paper px-2 py-0.5 text-[11px] font-bold text-hazard hover:bg-[#fbe5e9] cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       )}
 
@@ -2007,6 +2188,8 @@ export default function App() {
                 isSyncedOverride={isSyncedWithCitizen}
                 smsReportsProp={smsReports}
                 onSmsReportsChange={(next) => setSmsReports(next)}
+                adminToken={adminToken}
+                onAdminTokenChange={handleAdminTokenChange}
                 dockRight={dockRight}
                 onToggleDock={() => setDockRight((v) => !v)}
                 onCollapse={() => setPanelCollapsed(true)}
@@ -2124,6 +2307,7 @@ export default function App() {
                       setMapTapTarget(null)
                       return
                     }
+                    handleClearCustom()
                     void runCitizenRoute(lon, lat, 'tap')
                   }}
                 />
@@ -2152,6 +2336,7 @@ export default function App() {
                   activeRedZone={activeRedZone}
                   lang={lang}
                   onOpenSms={() => {
+                    setSmsHelpKind('ASSIST')
                     setCopiedSms(false)
                     setCopySmsErr(false)
                     setModalKind('sms')
@@ -2184,7 +2369,10 @@ export default function App() {
             </div>
             <div className="hidden lg:block lg:order-2" aria-hidden="true" />
             <div className="order-1 lg:order-3 flex flex-col gap-2.5 sm:gap-3 lg:min-h-0">
-              <div className="anvexa-skeleton h-[46dvh] min-h-[290px] lg:h-auto lg:flex-1 rounded-lg border border-line" />
+              <StartupLoadingScreen
+                error={error ?? ''}
+                onRetry={() => window.location.reload()}
+              />
               {mode === 'citizen' && (
                 <div className="anvexa-skeleton h-[84px] w-full rounded-lg border border-line" />
               )}

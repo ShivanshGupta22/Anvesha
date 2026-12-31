@@ -89,7 +89,8 @@ export function buildCitizenSmsPayload({
   if (cleanedNote) {
     noteParts.push(cleanedNote)
   } else if (citizenRoute?.found && citizenRoute.facility) {
-    noteParts.push(`To:${citizenRoute.facility.name} (${fmtMin(getRouteTimeS(citizenRoute))})`)
+    const safeFacName = String(citizenRoute.facility.name || '').replace(/[\r\n|]+/g, ' ').trim().slice(0, 56)
+    noteParts.push(`To:${safeFacName} (${fmtMin(getRouteTimeS(citizenRoute))})`)
   }
   const body = [
     'ANVEXA',
@@ -462,7 +463,7 @@ export function CitizenPanel({
                   <span className="flex items-center gap-1.5 min-w-0">
                     <CivicIcon name="alert" size={14} strokeWidth={2.5} className="shrink-0 text-signal" />
                     <span className="truncate">
-                      RED ALERT · {closedCount} closed
+                      {closedCount > 0 ? `RED ALERT · ${closedCount} closed` : 'RED ALERT · Transit closures active'}
                       {cutOffZoneCount > 0 ? ` · ${cutOffZoneCount} red zones` : ''}
                       {closures?.discharge_cusecs
                         ? ` · ${Math.round(closures.discharge_cusecs / 1000)}k`

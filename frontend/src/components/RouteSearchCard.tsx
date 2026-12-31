@@ -102,6 +102,16 @@ function PlaceAutocompleteField({
   const [activeIndex, setActiveIndex] = useState<number>(-1)
 
   useEffect(() => {
+    setQuery(value?.name ?? '')
+    setShouldSearch(false)
+    setDropdownOpen(false)
+    setResults([])
+    setActiveIndex(-1)
+    setErrorMsg(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cityId])
+
+  useEffect(() => {
     if (value !== lastPropValueRef.current) {
       lastPropValueRef.current = value
       setQuery(value?.name ?? '')
@@ -274,6 +284,11 @@ function PlaceAutocompleteField({
                 setDropdownOpen(true)
               }
             }}
+            onBlur={(e) => {
+              if (!containerRef.current || !containerRef.current.contains(e.relatedTarget as Node | null)) {
+                setDropdownOpen(false)
+              }
+            }}
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
             className="w-full rounded-md border border-line bg-paper px-2.5 py-2 pr-7 text-[12.5px] font-medium text-ink placeholder:text-muted/70 disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted"
@@ -444,9 +459,8 @@ export function RouteSearchCard({
           {hasAnySelection && (
             <button
               type="button"
-              disabled={routeBusy}
               onClick={onClear}
-              className="inline-flex h-7 items-center justify-center rounded border border-line bg-paper px-2 text-[11px] font-bold text-muted hover:bg-mint hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+              className="inline-flex h-7 items-center justify-center rounded border border-line bg-paper px-2 text-[11px] font-bold text-muted hover:bg-mint hover:text-ink cursor-pointer"
             >
               {tr(lang, 'routeClearLabel')}
             </button>
