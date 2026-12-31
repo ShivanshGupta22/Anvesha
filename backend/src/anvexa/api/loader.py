@@ -726,6 +726,7 @@ def compute_open_facilities(
     *,
     blocked_route_pattern_ids: list[str] | None = None,
     blocked_station_ids: list[str] | None = None,
+    override_open_bridge_ids: list[str] | None = None,
 ) -> list[FacilityItem]:
     """Return facilities not flooded or graph-isolated under a published closure set."""
     manual_edges = _resolve_manual_edges(
@@ -741,6 +742,10 @@ def compute_open_facilities(
         manual_closed_edges=manual_edges,
         is_underpass=live.is_underpass_edge,
     )
+    if override_open_bridge_ids:
+        open_edges = _resolve_manual_edges(live, override_open_bridge_ids, [])
+        if open_edges:
+            disabled[open_edges] = False
     # T14: Disable Metro boarding/alighting/ride edges at flooded underground Metro portals (keep surface buses).
     _disable_closed_underground_metro_edges(live, disabled, stage_m)
     _disable_blocked_metro_station_edges(live, disabled, blocked_station_ids)
@@ -1362,28 +1367,43 @@ def _evaluate_arrays(
     closed_ug_metro = sorted(set(closed_ug_metro) | set(matched_ug_st))
 
     # Always compare against the UNPENALIZED, unblocked baseline (no survivorship bias).
+    # Singleflight per cache_key prevents concurrent cold evaluate+recover from running duplicate Dijkstras.
     cache_key = (facility_type, assumptions_hash, route_limit_s)
     with live.lock:
         cached_base = live.baseline_cache.get(cache_key)
         base_wt_pred = live.wt_baseline_pred_cache.get(cache_key)
         base_wt = live.transit_baseline_cache.get(cache_key)
-    if cached_base is None or base_wt_pred is None:
-        b_dist, b_src, b_veh, b_wt, b_wt_pred = _route_live_views_with_wt(
-            live,
-            assumptions,
-            fac_nodes,
-            disabled_edges=None,
-            limit_s=route_limit_s,
-            step_free=False,
-            safety_mode=False,
-        )
-        cached_base = (b_dist, b_src, b_veh)
-        base_wt_pred = b_wt_pred
-        base_wt = b_wt
-        with live.lock:
-            live.baseline_cache[cache_key] = cached_base
-            live.wt_baseline_pred_cache[cache_key] = base_wt_pred
-            live.transit_baseline_cache[cache_key] = base_wt
+        if cached_base is None or base_wt_pred is None:
+            key_locks = getattr(live, "_baseline_key_locks", None)
+            if key_locks is None:
+                key_locks = {}
+                setattr(live, "_baseline_key_locks", key_locks)
+            key_lock = key_locks.setdefault(cache_key, threading.Lock())
+        else:
+            key_lock = None
+    if key_lock is not None:
+        with key_lock:
+            with live.lock:
+                cached_base = live.baseline_cache.get(cache_key)
+                base_wt_pred = live.wt_baseline_pred_cache.get(cache_key)
+                base_wt = live.transit_baseline_cache.get(cache_key)
+            if cached_base is None or base_wt_pred is None:
+                b_dist, b_src, b_veh, b_wt, b_wt_pred = _route_live_views_with_wt(
+                    live,
+                    assumptions,
+                    fac_nodes,
+                    disabled_edges=None,
+                    limit_s=route_limit_s,
+                    step_free=False,
+                    safety_mode=False,
+                )
+                cached_base = (b_dist, b_src, b_veh)
+                base_wt_pred = b_wt_pred
+                base_wt = b_wt
+                with live.lock:
+                    live.baseline_cache[cache_key] = cached_base
+                    live.wt_baseline_pred_cache[cache_key] = base_wt_pred
+                    live.transit_baseline_cache[cache_key] = base_wt
     base_node_dist, _base_src, base_veh_dist = cached_base
 
     has_closure = bool(np.any(disabled))
@@ -2461,6 +2481,7 @@ def compute_crowding_by_pattern(
     *,
     blocked_route_pattern_ids: list[str] | None = None,
     blocked_station_ids: list[str] | None = None,
+    override_open_bridge_ids: list[str] | None = None,
     facility_type: str = "hospital",
     limit_s: int = 3600,
 ) -> dict[str, CrowdingLevel]:
@@ -2478,6 +2499,7 @@ def compute_crowding_by_pattern(
         limit_s=limit_s,
         blocked_route_pattern_ids=blocked_route_pattern_ids,
         blocked_station_ids=blocked_station_ids,
+        override_open_bridge_ids=override_open_bridge_ids,
         compute_extras=False,
     )
     disabled: np.ndarray = ev["disabled"]

@@ -67,25 +67,43 @@ KIND_MAP: dict[str, Literal["assist", "blocked", "crowded", "dark", "safe", "tra
 _REPORTS_LOCK = threading.RLock()
 
 
+def _hash_salt() -> str:
+    salt = os.environ.get("ANVEXA_SMS_HASH_SALT", "").strip()
+    if salt:
+        return salt
+    return "anvexa-local-dev-salt"
+
+
+def _cap_reports(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep up to MAX_REPORTS_PER_CITY items, evicting resolved reports before open ones."""
+    if len(items) <= MAX_REPORTS_PER_CITY:
+        return items
+    overflow = len(items) - MAX_REPORTS_PER_CITY
+    drop_indices: set[int] = set()
+    # Evict oldest dismissed/acknowledged first
+    for idx in range(len(items) - 1, -1, -1):
+        if len(drop_indices) >= overflow:
+            break
+        if items[idx].get("status") != "open":
+            drop_indices.add(idx)
+    # If still over cap, evict oldest open items
+    for idx in range(len(items) - 1, -1, -1):
+        if len(drop_indices) >= overflow:
+            break
+        if idx not in drop_indices:
+            drop_indices.add(idx)
+    return [item for idx, item in enumerate(items) if idx not in drop_indices]
+
+
 def hash_sender_phone(phone: str) -> str:
     """One-way salted SHA-256 short sender identifier so raw phone numbers are never stored."""
-    salt = (
-        os.environ.get("ANVEXA_SMS_HASH_SALT", "").strip()
-        or os.environ.get("ANVEXA_SMS_WEBHOOK_SECRET", "").strip()
-        or "anvexa-local-dev-salt"
-    )
-    digest = hashlib.sha256(f"{salt}:{phone.strip()}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{_hash_salt()}:{phone.strip()}".encode("utf-8")).hexdigest()
     return f"sms-{digest[:10]}"
 
 
 def hash_device_id(device_id: str) -> str:
     """One-way salted SHA-256 short identifier for direct Citizen web condition reports."""
-    salt = (
-        os.environ.get("ANVEXA_SMS_HASH_SALT", "").strip()
-        or os.environ.get("ANVEXA_SMS_WEBHOOK_SECRET", "").strip()
-        or "anvexa-local-dev-salt"
-    )
-    digest = hashlib.sha256(f"{salt}:web:{device_id.strip()}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{_hash_salt()}:web:{device_id.strip()}".encode("utf-8")).hexdigest()
     return f"web-{digest[:10]}"
 
 
@@ -104,9 +122,11 @@ def parse_anvexa_sms(content: str) -> dict[str, Any] | None:
     Raises ``ValueError`` if it IS an ANVEXA message but malformed (bad coords/profile/kind).
     """
     text = (content or "").strip()
-    if not text.upper().startswith("ANVEXA|"):
+    if "|" not in text:
         return None
     parts = [p.strip() for p in text.split("|")]
+    if not parts or parts[0].upper() != "ANVEXA":
+        return None
     if len(parts) < 5:
         raise ValueError("Expected ANVEXA|CITY|LAT,LON|PROFILE|KIND[|NOTE]")
 
@@ -135,7 +155,7 @@ def parse_anvexa_sms(content: str) -> dict[str, Any] | None:
     if kind is None:
         raise ValueError(f"Unsupported report kind code: {parts[4]}")
 
-    note = " | ".join(parts[5:]).strip() if len(parts) > 5 else ""
+    note = " | ".join(parts[5:]).replace("\r", " ").replace("\n", " ").strip() if len(parts) > 5 else ""
     if len(note) > MAX_NOTE_LEN:
         note = note[:MAX_NOTE_LEN]
 
@@ -250,8 +270,7 @@ def append_sms_report(
         path = _reports_path(reports_dir, city_id)
         items = _load_reports_unlocked(path)
         items.insert(0, record)
-        if len(items) > MAX_REPORTS_PER_CITY:
-            items = items[:MAX_REPORTS_PER_CITY]
+        items = _cap_reports(items)
         _save_reports_unlocked(reports_dir, path, items)
     return record
 
@@ -288,8 +307,7 @@ def append_web_help_report(
         path = _reports_path(reports_dir, city_id)
         items = _load_reports_unlocked(path)
         items.insert(0, record)
-        if len(items) > MAX_REPORTS_PER_CITY:
-            items = items[:MAX_REPORTS_PER_CITY]
+        items = _cap_reports(items)
         _save_reports_unlocked(reports_dir, path, items)
     return record
 

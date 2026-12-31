@@ -591,16 +591,30 @@ def _is_bridge_flooded(
     bridge_ids: tuple[str, ...],
     stage_m: float,
     live: LiveCityBundle | None,
+    *,
+    blocked_bridge_ids: set[str] | None = None,
+    override_open_bridge_ids: set[str] | None = None,
 ) -> bool:
+    if not bridge_ids:
+        return False
+    override_set = override_open_bridge_ids or set()
+    blocked_set = blocked_bridge_ids or set()
+    if any(bid in override_set for bid in bridge_ids):
+        return False
+    if any(bid in blocked_set for bid in bridge_ids):
+        return True
     if stage_m <= 0.0 or live is None or not live.bridge_edge_ids:
         return False
     flood_hand_m = getattr(live, "flood_hand_m", None)
     if flood_hand_m is None or len(flood_hand_m) == 0:
         return False
+    is_underpass = getattr(live, "is_underpass_edge", None)
     n_edges = len(flood_hand_m)
     for bid in bridge_ids:
         for eid in live.bridge_edge_ids.get(bid, ()):
             if 0 <= eid < n_edges:
+                if is_underpass is not None and eid < len(is_underpass) and bool(is_underpass[eid]) and stage_m >= 0.25:
+                    return True
                 h = float(flood_hand_m[eid])
                 if math.isfinite(h) and h <= stage_m:
                     return True
@@ -658,6 +672,8 @@ def search_city_places(
     stage_m: float,
     live: LiveCityBundle | None,
     nominatim: NominatimProxy | None,
+    blocked_bridge_ids: set[str] | None = None,
+    override_open_bridge_ids: set[str] | None = None,
     enable_external: bool = True,
 ) -> PlaceSearchResponse:
     """Run local-first place search with live disruption tagging and optional OSM fallback."""
@@ -707,7 +723,13 @@ def search_city_places(
                 status_reason = "In cut-off / red zone"
         elif entry.kind == "bridge":
             bids = entry.bridge_ids or ((entry.bridge_id or entry.id),)
-            if _is_bridge_flooded(bids, stage_m, live):
+            if _is_bridge_flooded(
+                bids,
+                stage_m,
+                live,
+                blocked_bridge_ids=blocked_bridge_ids,
+                override_open_bridge_ids=override_open_bridge_ids,
+            ):
                 is_closed = True
                 status_reason = "Flooded / closed"
             elif in_red_zone:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import threading
 import weakref
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
@@ -151,8 +152,8 @@ RIDER_PROFILE_PARAMS: dict[str, dict[str, Any]] = {
 
 _KDTREE_CACHE: weakref.WeakKeyDictionary[Any, tuple[int, cKDTree]] = weakref.WeakKeyDictionary()
 _ROUTE_LABELS_CACHE: weakref.WeakKeyDictionary[Any, dict[str, str]] = weakref.WeakKeyDictionary()
-_FWD_TRANSFORMERS: dict[int, Transformer] = {}
-_INV_TRANSFORMERS: dict[int, Transformer] = {}
+_TRANSFORMER_LOCAL = threading.local()
+_STEPS_AVOIDED_SEM = threading.Semaphore(1)
 
 
 def _get_kdtree(live: LiveCityBundle) -> cKDTree:
@@ -192,10 +193,14 @@ def _to_graph_xy(live: LiveCityBundle, lon: float, lat: float) -> tuple[float, f
     if crs_epsg is None:
         return float(lon), float(lat)
     code = int(crs_epsg)
-    tr = _FWD_TRANSFORMERS.get(code)
+    fwd_map: dict[int, Transformer] | None = getattr(_TRANSFORMER_LOCAL, "fwd", None)
+    if fwd_map is None:
+        fwd_map = {}
+        _TRANSFORMER_LOCAL.fwd = fwd_map
+    tr = fwd_map.get(code)
     if tr is None:
         tr = Transformer.from_crs("OGC:CRS84", code, always_xy=True)
-        _FWD_TRANSFORMERS[code] = tr
+        fwd_map[code] = tr
     x, y = tr.transform(float(lon), float(lat))
     return float(x), float(y)
 
@@ -216,10 +221,14 @@ def _node_lonlat(live: LiveCityBundle, node_id: int) -> tuple[float, float]:
     if crs_epsg is None:
         return round(x, 6), round(y, 6)
     code = int(crs_epsg)
-    tr = _INV_TRANSFORMERS.get(code)
+    inv_map: dict[int, Transformer] | None = getattr(_TRANSFORMER_LOCAL, "inv", None)
+    if inv_map is None:
+        inv_map = {}
+        _TRANSFORMER_LOCAL.inv = inv_map
+    tr = inv_map.get(code)
     if tr is None:
         tr = Transformer.from_crs(code, "OGC:CRS84", always_xy=True)
-        _INV_TRANSFORMERS[code] = tr
+        inv_map[code] = tr
     lon, lat = tr.transform(x, y)
     return round(float(lon), 6), round(float(lat), 6)
 
@@ -369,8 +378,8 @@ def _build_disabled_mask(
         if open_edges:
             disabled[open_edges] = False
     closed_ug_metro = _disable_closed_underground_metro_edges(live, disabled, stage_m)
-    _matched_st, matched_ug_st = _disable_blocked_metro_station_edges(live, disabled, blocked_station_ids)
-    all_closed_ug_metro = sorted(set(closed_ug_metro) | set(matched_ug_st))
+    matched_st, matched_ug_st = _disable_blocked_metro_station_edges(live, disabled, blocked_station_ids)
+    all_closed_metro = sorted(set(closed_ug_metro) | set(matched_ug_st) | set(matched_st))
     if req.local_closed_way_ids:
         n_edges = live.graph.n_edges
         local_eids: list[int] = []
@@ -380,7 +389,7 @@ def _build_disabled_mask(
                     local_eids.append(eid)
         if local_eids:
             disabled[local_eids] = True
-    return disabled, all_closed_ug_metro
+    return disabled, all_closed_metro
 
 
 def _build_edge_in_has_finite(g: GraphBundle, weights: np.ndarray) -> np.ndarray:
@@ -732,6 +741,17 @@ def _check_dest_closed_or_flooded(
                 label = sname or matched_ug or stop_name or stop_id or "station"
                 return True, f"Destination near closed Metro station: {label}"
 
+    for br in getattr(live, "bridges", ()):
+        if not (math.isfinite(float(br.lat)) and math.isfinite(float(br.lon))):
+            continue
+        if _haversine_m(dest_lat, dest_lon, float(br.lat), float(br.lon)) > _CLOSED_ASSET_RADIUS_M:
+            continue
+        br_eids = _resolve_manual_edges(live, [br.id], [])
+        if br_eids:
+            valid_eids = [eid for eid in br_eids if 0 <= eid < live.graph.n_edges]
+            if valid_eids and bool(np.all(disabled[valid_eids])):
+                return True, f"Destination near closed/flooded bridge: {br.name or br.id}"
+
     if _all_incident_edges_disabled(live.graph, disabled, dest_node):
         return True, "All road/path connections to this destination are flooded or closed."
 
@@ -761,35 +781,40 @@ def _count_steps_avoided(
 ) -> int:
     if not bool(profile_cfg["step_free"]) or travel_mode == "vehicle":
         return 0
-    fast_weights = build_citizen_point_weights(
-        live,
-        assumptions,
-        disabled_edges=disabled,
-        profile="fastest",
-        travel_mode=travel_mode,
-        crowding_by_pattern={},
-        local_dark_way_ids=[],
-        local_crowded_way_ids=[],
-    )
-    fast_dist, fast_pred = dijkstra(
-        csr_matrix_view(live.graph, fast_weights, reverse=False),
-        directed=True,
-        indices=start_node,
-        return_predecessors=True,
-    )
-    if not np.isfinite(fast_dist[dest_node]):
+    if not _STEPS_AVOIDED_SEM.acquire(blocking=False):
         return 0
-    recon = _reconstruct_node_and_edge_path(live.graph, fast_weights, disabled, fast_pred, start_node, dest_node)
-    if recon is None:
-        return 0
-    _, fast_edges, _ = recon
-    fast_steps = sum(
-        1
-        for eid in fast_edges
-        if int(live.graph.layer[eid]) in (int(EdgeLayer.WALK), int(EdgeLayer.TRANSFER))
-        and (int(live.graph.flags[eid]) & int(EdgeFlag.STEPS)) != 0
-    )
-    return max(0, fast_steps - path_steps)
+    try:
+        fast_weights = build_citizen_point_weights(
+            live,
+            assumptions,
+            disabled_edges=disabled,
+            profile="fastest",
+            travel_mode=travel_mode,
+            crowding_by_pattern={},
+            local_dark_way_ids=[],
+            local_crowded_way_ids=[],
+        )
+        fast_dist, fast_pred = dijkstra(
+            csr_matrix_view(live.graph, fast_weights, reverse=False),
+            directed=True,
+            indices=start_node,
+            return_predecessors=True,
+        )
+        if not np.isfinite(fast_dist[dest_node]):
+            return 0
+        recon = _reconstruct_node_and_edge_path(live.graph, fast_weights, disabled, fast_pred, start_node, dest_node)
+        if recon is None:
+            return 0
+        _, fast_edges, _ = recon
+        fast_steps = sum(
+            1
+            for eid in fast_edges
+            if int(live.graph.layer[eid]) in (int(EdgeLayer.WALK), int(EdgeLayer.TRANSFER))
+            and (int(live.graph.flags[eid]) & int(EdgeFlag.STEPS)) != 0
+        )
+        return max(0, fast_steps - path_steps)
+    finally:
+        _STEPS_AVOIDED_SEM.release()
 
 
 def route_citizen_point_to_point(

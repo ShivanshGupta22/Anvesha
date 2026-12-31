@@ -1014,11 +1014,13 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
             }
         else:
             discharge, stage = _resolve_discharge_stage(req.discharge_cusecs, req.stage_m)
+            override_set = set(req.override_open_bridge_ids)
+            eff_blocked = [b for b in req.blocked_bridge_ids if b not in override_set]
             kpis, cut_off_hexes, all_hexes, unreachable, sweep, closed = _evaluate_store(
                 store=store,
                 discharge_cusecs=discharge,
                 stage_m=stage,
-                blocked_bridge_ids=req.blocked_bridge_ids,
+                blocked_bridge_ids=eff_blocked,
                 blocked_edge_ids=req.blocked_edge_ids,
                 well_lit_safe=req.well_lit_safe,
                 step_free=req.step_free,
@@ -1252,6 +1254,7 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                 description="Heuristic shuttles placed at nearest river bridge approaches.",
                 pct_cut_off=plan_b_cut,
                 people_restored=b_restored,
+                people_restored_capped=b_restored,
                 mean_time_s=round(max(300.0, kpis.reachable_only_mean_s - 90.0), 1),
                 crowding_max_ratio=b_max_load,
                 crowding_flag=_crowding_level(b_max_load, amber, red),
@@ -1264,6 +1267,7 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                 description="Greedy maximum-coverage placement on open-road corridors (toy).",
                 pct_cut_off=plan_c_cut,
                 people_restored=c_restored,
+                people_restored_capped=c_restored,
                 mean_time_s=round(max(300.0, kpis.reachable_only_mean_s - 180.0), 1),
                 crowding_max_ratio=c_max_load,
                 crowding_flag=_crowding_level(c_max_load, amber, red),
@@ -1441,6 +1445,15 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                 if k not in merged:
                     raise HTTPException(status_code=400, detail=f"Unknown assumption key: {k}")
                 merged[k] = v
+            if (
+                "hospital_limit_s" in raw
+                and "connect_limit_s" not in raw
+                and isinstance(merged.get("hospital_limit_s"), dict)
+                and isinstance(merged.get("connect_limit_s"), dict)
+            ):
+                new_lim = merged["hospital_limit_s"].get("value")
+                if isinstance(new_lim, (int, float)):
+                    merged["connect_limit_s"]["hospital"] = int(new_lim)
             try:
                 updated = AssumptionsConfig.model_validate(merged)
             except ValidationError as exc:
@@ -1500,6 +1513,7 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                 req.blocked_edge_ids,
                 blocked_route_pattern_ids=req.blocked_route_pattern_ids,
                 blocked_station_ids=req.blocked_station_ids,
+                override_open_bridge_ids=override_open_ids,
             )
             if store.live_bundle is not None
             else list(store.facilities)
@@ -1515,7 +1529,7 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
         )
         preset_loaded_fallback: dict[str, CrowdingLevel] = {}
         preset_used_full = False
-        if req.preset_id:
+        if req.preset_id and not override_open_ids:
             preset_path = _safe_preset_path(store.city_id, req.preset_id)
             if preset_path is not None:
                 try:
@@ -1547,6 +1561,9 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                                 flag = item.get("crowding_flag")
                                 if raw_pid and flag in ("green", "amber", "red"):
                                     preset_loaded_fallback[raw_pid] = flag
+                            if preset_loaded_fallback:
+                                crowding_map = dict(preset_loaded_fallback)
+                                preset_used_full = True
                 except (OSError, ValueError):
                     crowding_map = {}
                     preset_loaded_fallback = {}
@@ -1561,6 +1578,7 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                     req.blocked_edge_ids,
                     blocked_route_pattern_ids=req.blocked_route_pattern_ids,
                     blocked_station_ids=req.blocked_station_ids,
+                    override_open_bridge_ids=override_open_ids,
                 )
             except (ValueError, KeyError, RuntimeError) as exc:
                 logger.warning("Failed to compute crowding_by_pattern on publish for %s: %s", store.city_id, exc)
@@ -1665,17 +1683,25 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
         )
 
     @app.get("/api/city/{city_id}/citizen/closures", response_model=CitizenClosuresResponse)
-    def get_citizen_closures(city_id: str) -> CitizenClosuresResponse:
+    def get_citizen_closures(city_id: str, request: Request, response: Response) -> CitizenClosuresResponse | Response:
         store = _get_store(stores, city_id)
         with store.lock:
             pub = store.published
             citizen_hash = store.citizen_assumptions_hash()
+            etag = f'W/"pub-{pub.published_at or "none"}-{citizen_hash}"'
+            inm = request.headers.get("if-none-match", "")
+            if inm and etag in inm:
+                return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-store"})
+            response.headers["ETag"] = etag
+            response.headers["Cache-Control"] = "no-store"
             has_alert = pub.published_at is not None and (
                 len(pub.blocked_bridge_ids) > 0
                 or len(pub.blocked_edge_ids) > 0
                 or len(pub.blocked_route_pattern_ids) > 0
                 or len(pub.blocked_station_ids) > 0
                 or pub.discharge_cusecs > 0
+                or pub.stage_m > 0.0
+                or len(pub.cut_off_hex_ids) > 0
             )
             return CitizenClosuresResponse(
                 city_id=store.city_id,
@@ -1734,6 +1760,8 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
                 else None
             )
             closed_station_ids = set(pub.blocked_station_ids)
+            blocked_bridge_ids = set(pub.blocked_bridge_ids)
+            override_open_bridge_ids = set(pub.override_open_bridge_ids)
             stage_m = float(pub.stage_m)
             live = store.live_bundle
             bbox_full = store.profile.bbox_full
@@ -1761,6 +1789,8 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
             open_facility_ids=open_facility_ids,
             closed_station_ids=closed_station_ids,
             closed_ug_metro_names=closed_ug_metro_names,
+            blocked_bridge_ids=blocked_bridge_ids,
+            override_open_bridge_ids=override_open_bridge_ids,
             stage_m=stage_m,
             live=live,
             nominatim=app.state.nominatim_proxy,
@@ -1909,6 +1939,16 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
         ):
             raise HTTPException(status_code=400, detail="Invalid city id")
         root_resolved = SNAPSHOTS_DIR.resolve()
+        wards_target = (SNAPSHOTS_DIR / safe_city / "wards.geojson").resolve()
+        if wards_target.is_relative_to(root_resolved) and wards_target.is_file():
+            try:
+                wards_fc = json.loads(wards_target.read_text(encoding="utf-8"))
+                return JSONResponse(
+                    content={"city_id": safe_city, "arterials": [], "local": [], "wards": wards_fc},
+                    headers={"Cache-Control": "public, max-age=86400"},
+                )
+            except (OSError, ValueError):
+                pass
         target = (SNAPSHOTS_DIR / safe_city / "basemap_roads.json").resolve()
         if not target.is_relative_to(root_resolved) or not target.is_file():
             raise HTTPException(status_code=404, detail=f"Basemap not found for {safe_city}")
@@ -1941,15 +1981,17 @@ def create_app(nominatim_proxy: NominatimProxy | None = None) -> FastAPI:
         sender = str(data.get("contact") or "").strip()
         content = str(data.get("content") or "").strip()
         if not sender or not content:
-            raise HTTPException(status_code=400, detail="Missing contact or content")
+            return JSONResponse({"ignored": True, "reason": "missing_contact_or_content"})
         if not E164_RE.match(sender):
-            raise HTTPException(status_code=400, detail="Invalid E.164 phone format")
+            return JSONResponse({"ignored": True, "reason": "invalid_phone_format"})
         try:
             parsed = parse_anvexa_sms(content)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            return JSONResponse({"ignored": True, "reason": str(exc)})
         if parsed is None:
             return JSONResponse({"ignored": True})
+        if parsed["city_id"] not in stores:
+            return JSONResponse({"ignored": True, "reason": f"unknown_city:{parsed['city_id']}"})
         record = append_sms_report(
             REPORTS_DIR,
             city_id=parsed["city_id"],
