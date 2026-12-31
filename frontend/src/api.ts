@@ -19,8 +19,8 @@ import type {
   TransitResponse,
 } from './types'
 
-const DEFAULT_TIMEOUT_MS = 10_000
-const COMPUTE_TIMEOUT_MS = 30_000
+const DEFAULT_TIMEOUT_MS = 55_000
+const COMPUTE_TIMEOUT_MS = 65_000
 const CB_FAIL_THRESHOLD = 4
 const CB_COOLDOWN_MS = 15_000
 
@@ -304,7 +304,7 @@ export function fetchCitizenClosures(
 ): Promise<CitizenClosuresResponse> {
   return requestJson<CitizenClosuresResponse>(
     `/api/city/${encodeURIComponent(cityId)}/citizen/closures`,
-    { signal },
+    { signal, cache: 'no-store' },
   )
 }
 
