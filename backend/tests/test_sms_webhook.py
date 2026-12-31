@@ -63,7 +63,8 @@ def test_sms_webhook_rejects_wrong_secret_and_bad_phone(tmp_path: Path, monkeypa
         headers={"X-Webhook-Secret": "test-sms-secret"},
         json_body={"type": "message.phone.received", "data": {"contact": "12345", "content": "ANVEXA|PUNE|18.52,73.85|WOMAN|DARK"}},
     )
-    assert bad_phone.status_code == 400
+    assert bad_phone.status_code == 200
+    assert bad_phone.json().get("ignored") is True
 
 
 def test_sms_webhook_parses_compact_message_hashes_phone_and_exposes_to_admin(tmp_path: Path, monkeypatch) -> None:
@@ -136,7 +137,8 @@ def test_sms_webhook_rejects_invalid_coords_and_format(tmp_path: Path, monkeypat
             "data": {"contact": "+919876543210", "content": "ANVEXA|PUNE|999.0,73.85|STD|ASSIST"},
         },
     )
-    assert bad_coords.status_code == 400
+    assert bad_coords.status_code == 200
+    assert bad_coords.json().get("ignored") is True
 
     bad_fmt = client.request(
         "POST",
